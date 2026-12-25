@@ -1,3 +1,4 @@
+import { getClientIp } from '@/utils/clientIp';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { setSessionCookie } from '@/utils/authCookies';
@@ -180,10 +181,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
 
     await adoptVerifiedEmail(existingGoogle.robloxUserId, existingGoogle.email);
 
-    const ipAddress = (req.headers['cf-connecting-ip'] ||
-      req.headers['x-real-ip'] ||
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      req.socket.remoteAddress) as string;
+    const ipAddress = getClientIp(req);
 
     const session = await createSession(
       existingGoogle.robloxUserId,
