@@ -117,7 +117,7 @@ async function getChangelog(): Promise<ChangelogRelease[]> {
       const changes = section
         .split('\n')
         .map((line) => line.trim())
-        .filter((line) => /^-\s+/g.test(line))
+        .filter((line) => /^-\s+/.test(line))
         .map((line) => line.replace(/^-\s+/, '').trim())
         .filter(Boolean);
 
