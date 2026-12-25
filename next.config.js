@@ -6,6 +6,10 @@ const isDev = process.env.NODE_ENV !== 'production';
 const nextConfig = {
   reactStrictMode: true,
 
+  outputFileTracingIncludes: {
+    '/api/version': ['./CHANGELOG.md'],
+  },
+
   // Recoil 0.7.7 and Headless UI v1 both use React APIs removed in React 19.
   // Their small incompatible helpers are redirected to public-API shims.
   webpack: (config, { webpack }) => {
