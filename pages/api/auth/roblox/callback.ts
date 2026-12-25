@@ -5,6 +5,7 @@ import { getCanonicalOrigin } from '@/utils/origin';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { createSession } from '@/utils/session';
 import axios from 'axios';
+import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 interface RobloxTokenResponse {
@@ -130,12 +131,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
 
-    const ipAddress =
-      (req.headers['cf-connecting-ip'] as string) ||
-      (req.headers['x-real-ip'] as string) ||
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      req.socket.remoteAddress ||
-      'unknown';
+    const ipAddress = getClientIp(req);
 
     const session = await createSession(userId, ipAddress, req.headers['user-agent']);
 
