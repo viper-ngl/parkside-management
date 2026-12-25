@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import packageJson from '@/package.json';
 import cache from '@/utils/cache';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -91,36 +88,45 @@ function compareVersions(a: string, b: string): number {
   return parsedA.channelNumber - parsedB.channelNumber;
 }
 
-function getChangelog(): ChangelogRelease[] {
-  const changelogPath = path.join(process.cwd(), 'CHANGELOG.md');
-  const contents = fs.readFileSync(changelogPath, 'utf8');
+async function getChangelog(): Promise<ChangelogRelease[]> {
+  try {
+    const response = await fetch(
+      'https://raw.githubusercontent.com/PlanetaryOrbit/orbit/main/CHANGELOG.md',
+      {
+        headers: {
+          Accept: 'text/plain',
+          'User-Agent': 'Orbit',
+        },
+      },
+    );
 
-  const releaseRegex = /^## \[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$/gm;
+    if (!response.ok) {
+      throw new Error(`GitHub returned ${response.status} while fetching the changelog`);
+    }
 
-  const matches = [...contents.matchAll(releaseRegex)];
+    const contents = await response.text();
+    const releaseRegex = /^#{1,2} \\[([^\\]]+)\\]\\s*-\\s*(\\d{4}-\\d{2}-\\d{2})\\s*$/gm;
+    const matches = [...contents.matchAll(releaseRegex)];
 
-  return matches.slice(0, 5).map((match, index) => {
-    const version = match[1];
-    const date = match[2];
+    return matches.slice(0, 5).map((match, index) => {
+      const version = match[1];
+      const date = match[2];
+      const start = (match.index ?? 0) + match[0].length;
+      const end = matches[index + 1]?.index ?? contents.length;
+      const section = contents.slice(start, end);
+      const changes = section
+        .split('\\n')
+        .map((line) => line.trim())
+        .filter((line) => /^-\\s+/.test(line))
+        .map((line) => line.replace(/^-\\s+/, '').trim())
+        .filter(Boolean);
 
-    const start = (match.index ?? 0) + match[0].length;
-    const end = matches[index + 1]?.index ?? contents.length;
-
-    const section = contents.slice(start, end);
-
-    const changes = section
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => /^-\s+/.test(line))
-      .map((line) => line.replace(/^-\s+/, '').trim())
-      .filter(Boolean);
-
-    return {
-      version,
-      date,
-      changes,
-    };
-  });
+      return { version, date, changes };
+    });
+  } catch (error) {
+    console.error('[VERSION] Failed to fetch changelog:', error);
+    return [];
+  }
 }
 
 export default async function handler(
@@ -134,7 +140,7 @@ export default async function handler(
   }
 
   const current = packageJson.version;
-  const changelog = getChangelog();
+  const changelog = await getChangelog();
 
   try {
     let latest = await cache.get<string>(VERSION_CACHE_KEY);
