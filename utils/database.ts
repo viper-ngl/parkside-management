@@ -1,5 +1,5 @@
 
-import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaNeonHttp } from '@prisma/adapter-neon';
 import {
   PrismaClient,
   role,
@@ -24,9 +24,7 @@ declare global {
   var prisma: PrismaClient | undefined;
 }
 
-const adapter = new PrismaNeon({
-  connectionString: process.env.DATABASE_URL!,
-});
+const adapter = new PrismaNeonHttp(process.env.DATABASE_URL!, {});
 
 const prisma =
   globalThis.prisma ??
