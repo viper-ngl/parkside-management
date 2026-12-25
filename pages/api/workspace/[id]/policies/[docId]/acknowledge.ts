@@ -2,6 +2,7 @@ import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import prisma from '@/utils/database';
 import { logAudit } from '@/utils/logs';
 import { withPermissionCheck } from '@/utils/permissionsManager';
+import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {
@@ -16,7 +17,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   if (req.method !== 'POST')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
 
-  const { signature, ipAddress, acknowledgmentMethod } = req.body;
+  const { signature, acknowledgmentMethod } = req.body;
   const { id, docId } = req.query;
 
   if (!id || !docId)
@@ -86,8 +87,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
       userId: BigInt(req.auth.userId),
       documentId: docId as string,
       signature: signature || `Acknowledged by user at ${new Date().toISOString()}`,
-      ipAddress:
-        ipAddress || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown',
+      ipAddress: getClientIp(req),
       isRequired: document.requiresAcknowledgment,
     },
   });
