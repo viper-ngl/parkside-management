@@ -1,14 +1,16 @@
-import Redis from 'ioredis';
+import type Redis from 'ioredis';
 
 import type { CacheProvider } from './memory';
 
 let client: Redis | null = null;
 
-if (process.env.REDIS_URL) {
+if (process.env.REDIS_URL && process.env.ENABLE_REDIS === 'true') {
   let redis: Redis | null = null;
 
   try {
-    redis = new Redis(process.env.REDIS_URL, {
+    const { default: RedisClient } = await import('ioredis');
+
+    redis = new RedisClient(process.env.REDIS_URL, {
       lazyConnect: true,
       maxRetriesPerRequest: 0,
       enableOfflineQueue: false,
