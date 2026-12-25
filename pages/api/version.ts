@@ -105,7 +105,7 @@ async function getChangelog(): Promise<ChangelogRelease[]> {
     }
 
     const contents = await response.text();
-    const releaseRegex = /^#{1,2} \\[([^\\]]+)\\]\\s*-\\s*(\\d{4}-\\d{2}-\\d{2})\\s*$/gm;
+    const releaseRegex = /^#{1,2} \[([^\]]+)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$/gm;
     const matches = [...contents.matchAll(releaseRegex)];
 
     return matches.slice(0, 5).map((match, index) => {
@@ -115,10 +115,10 @@ async function getChangelog(): Promise<ChangelogRelease[]> {
       const end = matches[index + 1]?.index ?? contents.length;
       const section = contents.slice(start, end);
       const changes = section
-        .split('\\n')
+        .split('\n')
         .map((line) => line.trim())
-        .filter((line) => /^-\\s+/.test(line))
-        .map((line) => line.replace(/^-\\s+/, '').trim())
+        .filter((line) => /^-\s+/g.test(line))
+        .map((line) => line.replace(/^-\s+/, '').trim())
         .filter(Boolean);
 
       return { version, date, changes };
