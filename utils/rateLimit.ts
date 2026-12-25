@@ -1,17 +1,8 @@
 import cache from '@/utils/cache';
+import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-export function getClientIp(req: NextApiRequest): string {
-  const trustedHeader = process.env.TRUST_PROXY_IP_HEADER;
-  if (trustedHeader) {
-    const value = req.headers[trustedHeader.toLowerCase()];
-    if (typeof value === 'string' && value.trim()) {
-      return value.split(',')[0].trim();
-    }
-  }
-
-  return req.socket.remoteAddress || 'unknown';
-}
+export { getClientIp };
 
 export async function checkRateLimit(
   req: NextApiRequest,
