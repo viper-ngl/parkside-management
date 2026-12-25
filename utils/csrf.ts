@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 
+import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 function normalizeOrigin(value: string | undefined): string | null {
@@ -70,7 +71,7 @@ export function validateOrigin(req: NextApiRequest): boolean {
     return process.env.NODE_ENV === 'development' && isDevelopmentOrigin(origin);
   }
 
-  return process.env.NODE_ENV === 'development' && isLoopbackAddress(req.socket.remoteAddress);
+  return process.env.NODE_ENV === 'development' && isLoopbackAddress(getClientIp(req));
 }
 
 export function validateCsrf(req: NextApiRequest, res: NextApiResponse): boolean {
