@@ -1,3 +1,4 @@
+import { getClientIp } from '@/utils/clientIp';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
 import Package from '@/package.json';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
@@ -158,12 +159,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
       return res.redirect('/login?error=not_linked');
     }
 
-    const ipAddress =
-      (req.headers['cf-connecting-ip'] as string) ||
-      (req.headers['x-real-ip'] as string) ||
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req.socket.remoteAddress ||
-      'unknown';
+    const ipAddress = getClientIp(req);
 
     const session = await createSession(
       existingDiscord.robloxUserId,
