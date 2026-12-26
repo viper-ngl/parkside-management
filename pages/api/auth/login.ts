@@ -383,12 +383,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Response>) {
           if (error?.name === 'PrismaClientInitializationError') {
             return {
               error: 'Database connection error',
-            } as DatabaseResponse;
+            } as unknown as DatabaseUser;
           }
 
           throw error;
         }
-      })()) as DatabaseUser | DatabaseResponse | null;
+      })()) as DatabaseUser | null;
 
       if (user && !('error' in user)) {
         await cache.set(`login:user:${id}`, user, 300);
