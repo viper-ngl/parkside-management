@@ -4,6 +4,7 @@ import Package from '@/package.json';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { setSessionCookie } from '@/utils/authCookies';
 import { backendRequest } from '@/utils/parksideBackend';
+import prisma from '@/utils/database';
 import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
 import { createSession, getSessionByToken } from '@/utils/session';
