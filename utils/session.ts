@@ -208,10 +208,6 @@ async function createSession(userId: bigint, ipAddress?: string, userAgent?: str
       country: geo.country,
       region: geo.region,
     },
-
-    include: {
-      user: true,
-    },
   });
 
   setImmediate(async () => {
