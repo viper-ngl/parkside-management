@@ -3,7 +3,6 @@ import { createOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin, redirectToCanonicalOrigin } from '@/utils/origin';
 import { getSessionByToken } from '@/utils/session';
 import * as cookie from 'cookie';
-import { google } from 'googleapis';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 function getRedirectUri(): string | null {
@@ -88,6 +87,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.error('Missing configured base URL for Google OAuth callback');
     return res.status(500).json({ error: 'OAuth configuration error' });
   }
+
+  // Load the Google SDK only when this OAuth endpoint is invoked.
+  const { google } = await import('googleapis');
 
   const state = await createOAuthState(
     req,
