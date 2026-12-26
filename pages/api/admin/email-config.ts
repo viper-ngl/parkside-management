@@ -176,7 +176,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       return res.status(400).json({ success: false, error: 'The mailbox domain is not valid' });
     }
 
-    if (envManaged() || mailboxOnly === true) {
+    if (mailboxOnly === true) {
       if (envMailboxDomain() && envMailboxWebhookSecret()) {
         return res.status(403).json({
           success: false,
@@ -232,12 +232,17 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       { key: 'emailSmtpSecure', value: smtpSecure === true },
       { key: 'emailSmtpUser', value: typeof smtpUser === 'string' ? smtpUser.trim() : '' },
       { key: 'emailSmtpPass', value: typeof smtpPass === 'string' ? smtpPass : '' },
-      { key: 'emailUserDomain', value: domain },
-      {
+    ];
+
+    // Mailbox configuration is independent from outgoing provider settings.
+    // Do not overwrite mailbox values controlled by environment variables.
+    if (!envMailboxDomain()) updates.push({ key: 'emailUserDomain', value: domain });
+    if (!envMailboxWebhookSecret()) {
+      updates.push({
         key: 'emailPbWebhookSecret',
         value: typeof webhookSecret === 'string' ? webhookSecret.trim() : '',
-      },
-    ];
+      });
+    }
 
     try {
       await saveConfigRows(updates);
