@@ -27,6 +27,8 @@ function isValidSender(value: string): boolean {
 function envManaged(): boolean {
   return Boolean(
     process.env.EMAIL_PROVIDER ||
+    process.env.RESEND_API_KEY ||
+    process.env.RESEND_FROM ||
     process.env.PB_API_KEY ||
     process.env.PB_FROM ||
     process.env.SMTP_HOST ||
@@ -70,20 +72,24 @@ function parseMailboxDomain(userDomain: unknown): string | null {
 }
 
 function envPayload() {
+  const resendKey = process.env.RESEND_API_KEY;
   const pbKey = process.env.PB_API_KEY;
   const smtpHost = process.env.SMTP_HOST;
   const forced = process.env.EMAIL_PROVIDER;
 
   return {
     provider:
-      forced === 'postbound' || forced === 'smtp'
+      forced === 'resend' || forced === 'postbound' || forced === 'smtp'
         ? forced
-        : pbKey
-          ? 'postbound'
-          : smtpHost
+        : resendKey
+          ? 'resend'
+          : pbKey
+            ? 'postbound'
+            : smtpHost
             ? 'smtp'
             : '',
-    from: process.env.PB_FROM || process.env.SMTP_FROM || '',
+    from: process.env.RESEND_FROM || process.env.PB_FROM || process.env.SMTP_FROM || '',
+    resendApiKey: resendKey ? REDACTED_SECRET : '',
     postboundKey: pbKey ? REDACTED_SECRET : '',
     smtpHost: smtpHost || '',
     smtpPort: process.env.SMTP_PORT || '',
@@ -138,6 +144,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       provider: storedProvider,
       from: typeof map.emailFrom === 'string' ? map.emailFrom : '',
       postboundKey: map.emailPbApiKey ? REDACTED_SECRET : '',
+      resendApiKey: map.emailResendApiKey ? REDACTED_SECRET : '',
       smtpHost: typeof map.emailSmtpHost === 'string' ? map.emailSmtpHost : '',
       smtpPort: map.emailSmtpPort != null ? String(map.emailSmtpPort) : '',
       smtpSecure: map.emailSmtpSecure === true,
@@ -161,6 +168,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       provider,
       from,
       postboundKey,
+      resendApiKey,
       smtpHost,
       smtpPort,
       smtpSecure,
@@ -210,7 +218,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       }
     }
 
-    if (provider !== '' && provider !== 'postbound' && provider !== 'smtp') {
+    if (provider !== '' && provider !== 'resend' && provider !== 'postbound' && provider !== 'smtp') {
       return res.status(400).json({ success: false, error: 'Choose a valid provider' });
     }
 
@@ -224,6 +232,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       { key: 'emailProvider', value: provider || '' },
       { key: 'emailFrom', value: typeof from === 'string' ? from.trim() : '' },
       { key: 'emailPbApiKey', value: typeof postboundKey === 'string' ? postboundKey.trim() : '' },
+      { key: 'emailResendApiKey', value: typeof resendApiKey === 'string' ? resendApiKey.trim() : '' },
       { key: 'emailSmtpHost', value: typeof smtpHost === 'string' ? smtpHost.trim() : '' },
       {
         key: 'emailSmtpPort',
