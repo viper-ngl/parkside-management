@@ -481,7 +481,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Response>) {
       workspaces: roles,
     });
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('Login error:', error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : error);
 
     return res.status(500).json({
       success: false,
