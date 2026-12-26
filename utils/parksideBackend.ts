@@ -24,7 +24,7 @@ export async function backendRequest<T>(path: string, method: 'GET' | 'PUT' | 'D
 
   const data = await response.json().catch(() => ({})) as T & { error?: string };
   if (!response.ok) {
-    const error = new Error(data?.error || \`Parkside backend returned HTTP \${response.status}\`);
+    const error = new Error(data?.error || `Parkside backend returned HTTP ${response.status}`);
     (error as Error & { status?: number }).status = response.status;
     throw error;
   }
