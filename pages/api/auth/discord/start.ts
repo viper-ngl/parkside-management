@@ -31,7 +31,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
   }
 
   let clientId: string | undefined;
-  clientId = process.env.DISCORD_APPLICATION_ID;
+  clientId = process.env.DISCORD_APPLICATION_ID || process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
   if (!clientId) {
     try {
       const configs = await prisma.instanceConfig.findMany({
