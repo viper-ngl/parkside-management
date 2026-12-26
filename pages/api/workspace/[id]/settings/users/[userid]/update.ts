@@ -17,6 +17,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
 
   const workspaceId = parseInt(req.query.id as string);
+  const workspaceGroupId = workspaceId;
   const userId = parseInt(req.query.userid as string);
   const roleId = req.body?.role;
 

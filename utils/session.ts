@@ -1,7 +1,6 @@
 import * as crypto from 'crypto';
 import * as net from 'net';
 
-import cache from '@/utils/cache';
 import prisma from '@/utils/database';
 import axios from 'axios';
 import { UAParser } from 'ua-parser-js';
@@ -22,23 +21,14 @@ interface GeoResult {
 }
 
 const SESSION_SECRET = process.env.SESSION_SECRET!;
-const SESSION_REVOKED_PREFIX = 'session:revoked:';
-// Cached sessions can live until expiresAt (7 days); keep the marker slightly longer.
-const SESSION_REVOKED_TTL = 8 * 24 * 60 * 60;
 
-async function isSessionRevoked(tokenHash: string): Promise<boolean> {
-  try {
-    return await cache.hasStrict(`${SESSION_REVOKED_PREFIX}${tokenHash}`);
-  } catch {
-    // Fail closed if revocation state cannot be read.
-    return true;
-  }
-}
-
-/** Mark a token hash revoked before removing its cached session. */
-export async function revokeSessionCache(tokenHash: string): Promise<void> {
-  await cache.setStrict(`${SESSION_REVOKED_PREFIX}${tokenHash}`, true, SESSION_REVOKED_TTL);
-  await cache.delStrict(`session:${tokenHash}`);
+/**
+ * Session validity is checked against PostgreSQL on every request.
+ * This function remains as a compatibility hook for existing callers;
+ * database token deletion/rotation is the authoritative revocation.
+ */
+export async function revokeSessionCache(_tokenHash: string): Promise<void> {
+  // No cache marker is required when authentication never trusts cached sessions.
 }
 
 const geoCache = new Map<string, { data: GeoResult; expiresAt: number }>();
@@ -218,10 +208,6 @@ async function createSession(userId: bigint, ipAddress?: string, userAgent?: str
       country: geo.country,
       region: geo.region,
     },
-
-    include: {
-      user: true,
-    },
   });
 
   setImmediate(async () => {
@@ -244,29 +230,8 @@ async function getSessionByToken(token: string) {
   if (!isValidDontShare) return null;
 
   const hashedToken = hashToken(token);
-  const cacheKey = `session:${hashedToken}`;
 
-  if (await isSessionRevoked(hashedToken)) return null;
-
-  const cached = await cache.get<{
-    session: any;
-    expiresAt: number;
-  }>(cacheKey);
-
-  if (cached) {
-    if (cached.expiresAt <= Date.now()) {
-      await cache.del(cacheKey);
-      return null;
-    }
-
-    if (await isSessionRevoked(hashedToken)) return null;
-
-    return {
-      ...cached.session,
-      token,
-    };
-  }
-
+  // Always read the authoritative row so revocation is immediate across Worker isolates.
   const session = await prisma.authSession.findUnique({
     where: {
       token: hashedToken,
@@ -281,17 +246,13 @@ async function getSessionByToken(token: string) {
   }
 
   if (session.expiresAt.getTime() <= Date.now()) {
-    await Promise.all([
-      prisma.authSession
-        .delete({
-          where: {
-            token: hashedToken,
-          },
-        })
-        .catch(() => null),
-
-      cache.del(cacheKey),
-    ]);
+    await prisma.authSession
+      .delete({
+        where: {
+          token: hashedToken,
+        },
+      })
+      .catch(() => null);
 
     return null;
   }
@@ -301,21 +262,6 @@ async function getSessionByToken(token: string) {
     ipAddress: decrypt(session.ipAddress),
     userAgent: decrypt(session.userAgent),
   };
-
-  const ttl = Math.max(1, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
-
-  if (await isSessionRevoked(hashedToken)) return null;
-
-  await cache.set(
-    cacheKey,
-    {
-      session: result,
-      expiresAt: session.expiresAt.getTime(),
-    },
-    ttl,
-  );
-
-  if (await isSessionRevoked(hashedToken)) return null;
 
   return {
     ...result,
@@ -328,8 +274,6 @@ async function refreshSession(token: string, days = 30) {
   if (!isValidDontShare) throw new Error('Invalid token format');
 
   const hashedToken = hashToken(token);
-
-  await cache.del(`session:${hashedToken}`);
 
   return prisma.authSession.update({
     where: {

@@ -5,6 +5,7 @@ import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { createSession } from '@/utils/session';
 import bcryptjs from 'bcryptjs';
+import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -100,10 +101,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     await prisma.validationState.deleteMany({ where: { userId: userid } });
 
-    const ipAddress = (req.headers['cf-connecting-ip'] ||
-      req.headers['x-real-ip'] ||
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      req.socket.remoteAddress) as string;
+    const ipAddress = getClientIp(req);
 
     const session = await createSession(BigInt(userid), ipAddress, req.headers['user-agent']);
 

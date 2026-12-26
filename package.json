@@ -4,20 +4,23 @@
   "private": false,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "cross-env NODE_OPTIONS=\"--max-old-space-size=4096\" next build --webpack",
+    "build": "prisma generate && cross-env NODE_OPTIONS=\"--max-old-space-size=4096\" next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint .",
-    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck"
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "prebuild": "prisma generate"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@headlessui/react": "^1.7.19",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@prisma/adapter-neon": "7.10.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@relatiohq/opencloud": "^1.10.2",
     "@tabler/icons-react": "^3.52.0",
@@ -98,7 +101,8 @@
     "postcss": "^8.5.33",
     "prisma": "^7.10.1",
     "tailwindcss": "^3.4.19",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
   },
   "resolutions": {
     "effect": "3.22.1",
@@ -117,7 +121,7 @@
     "minimatch": "11.0.1",
     "postcss-selector-parser": "6.1.6",
     "qs": "6.17.1",
-    "uuid": "11.1.1"
+    "uuid": "$uuid"
   },
   "packageManager": "pnpm@11.22.0",
   "allowScripts": {
@@ -132,11 +136,13 @@
   },
   "trustedDependencies": [
     "@parcel/watcher",
-    "core-js",
-    "noblox.js",
-    "unrs-resolver",
     "@prisma/engines",
+    "core-js",
+    "esbuild",
+    "noblox.js",
     "prisma",
-    "sharp"
+    "sharp",
+    "unrs-resolver",
+    "workerd"
   ]
 }

@@ -8,6 +8,7 @@ import { createSession } from '@/utils/session';
 import { isSetupRequestAllowed } from '@/utils/setup';
 import { getUsername, getDisplayName } from '@/utils/userinfoEngine';
 import bcryptjs from 'bcryptjs';
+import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -308,7 +309,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const session = await createSession(
       BigInt(userid),
-      (req.headers['x-forwarded-for'] as string) ?? req.socket.remoteAddress,
+      getClientIp(req),
       req.headers['user-agent'],
     );
 
