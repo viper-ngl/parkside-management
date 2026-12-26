@@ -14,7 +14,7 @@ export interface SendEmailOptions extends EmailShellProps {
   idempotencyKey?: string;
 }
 
-export type EmailProviderKind = 'postbound' | 'smtp' | 'console';
+export type EmailProviderKind = 'resend' | 'postbound' | 'smtp' | 'console';
 
 export interface SmtpConfig {
   host: string;
@@ -30,6 +30,7 @@ export interface EmailConfig {
   /** Envelope sender. Required for real delivery. */
   from: string | null;
   postboundKey: string | null;
+  resendApiKey: string | null;
   smtp: SmtpConfig | null;
   /** Where the configuration came from, so the UI can lock env-managed settings. */
   source: 'env' | 'instance' | 'none';
@@ -51,6 +52,7 @@ export const EMAIL_CONFIG_KEYS = [
   'emailProvider',
   'emailFrom',
   'emailPbApiKey',
+  'emailResendApiKey',
   'emailSmtpHost',
   'emailSmtpPort',
   'emailSmtpSecure',
@@ -83,32 +85,40 @@ function buildConfig(
   provider: EmailProviderKind,
   from: string | null,
   postboundKey: string | null,
+  resendApiKey: string | null,
   smtp: SmtpConfig | null,
   source: EmailConfig['source'],
 ): EmailConfig {
-  return { provider, from, postboundKey, smtp, source };
+  return { provider, from, postboundKey, resendApiKey, smtp, source };
 }
 
 function fromEnv(): EmailConfig | null {
   const forced = process.env.EMAIL_PROVIDER;
+  const resendKey = asString(process.env.RESEND_API_KEY);
   const pbKey = asString(process.env.PB_API_KEY);
   const smtpHost = asString(process.env.SMTP_HOST);
 
   const provider: EmailProviderKind | null =
-    forced === 'postbound' || forced === 'smtp'
+    forced === 'resend' || forced === 'postbound' || forced === 'smtp'
       ? forced
-      : pbKey
-        ? 'postbound'
-        : smtpHost
+      : resendKey
+        ? 'resend'
+        : pbKey
+          ? 'postbound'
+          : smtpHost
           ? 'smtp'
           : null;
 
   if (!provider) return null;
 
-  const from = asString(process.env.PB_FROM) ?? asString(process.env.SMTP_FROM);
+  const from = asString(process.env.RESEND_FROM) ?? asString(process.env.PB_FROM) ?? asString(process.env.SMTP_FROM);
+
+  if (provider === 'resend') {
+    return buildConfig('resend', from, null, resendKey, null, 'env');
+  }
 
   if (provider === 'postbound') {
-    return buildConfig('postbound', from, pbKey, null, 'env');
+    return buildConfig('postbound', from, pbKey, null, null, 'env');
   }
 
   if (!smtpHost) return null;
@@ -119,6 +129,7 @@ function fromEnv(): EmailConfig | null {
   return buildConfig(
     'smtp',
     from,
+    null,
     null,
     {
       host: smtpHost,
@@ -144,12 +155,17 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
 
   const forced = asString(map.emailProvider);
   const pbKey = asString(map.emailPbApiKey);
+  const resendKey = asString(map.emailResendApiKey);
   const smtpHost = asString(map.emailSmtpHost);
   const from = asString(map.emailFrom);
 
   if (typeof map.emailProvider === 'string') {
+    if (forced === 'resend') {
+      return buildConfig('resend', from, null, resendKey, null, 'instance');
+    }
+
     if (forced === 'postbound') {
-      return buildConfig('postbound', from, pbKey, null, 'instance');
+      return buildConfig('postbound', from, pbKey, null, null, 'instance');
     }
 
     if (forced === 'smtp') {
@@ -159,6 +175,7 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
       return buildConfig(
         'smtp',
         from,
+        null,
         null,
         {
           host: smtpHost ?? '',
@@ -175,12 +192,16 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
     return buildConfig('console', null, null, null, 'instance');
   }
 
-  const provider: EmailProviderKind | null = pbKey ? 'postbound' : smtpHost ? 'smtp' : null;
+  const provider: EmailProviderKind | null = resendKey ? 'resend' : pbKey ? 'postbound' : smtpHost ? 'smtp' : null;
 
   if (!provider) return null;
 
+  if (provider === 'resend') {
+    return buildConfig('resend', from, null, resendKey, null, 'instance');
+  }
+
   if (provider === 'postbound') {
-    return buildConfig('postbound', from, pbKey, null, 'instance');
+    return buildConfig('postbound', from, pbKey, null, null, 'instance');
   }
 
   if (!smtpHost) return null;
@@ -191,6 +212,7 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
   return buildConfig(
     'smtp',
     from,
+    null,
     null,
     {
       host: smtpHost,
@@ -218,6 +240,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
 }
 
 export function isEmailConfigured(config: EmailConfig): boolean {
+  if (config.provider === 'resend') return Boolean(config.resendApiKey && config.from);
   if (config.provider === 'postbound') return Boolean(config.postboundKey && config.from);
   if (config.provider === 'smtp') return Boolean(config.smtp?.host && config.from);
   return false;
@@ -256,6 +279,35 @@ export async function sendViaPostbound(msg: OutgoingMessage, apiKey: string): Pr
     }
     throw err;
   }
+}
+
+export async function sendViaResend(msg: OutgoingMessage, apiKey: string): Promise<string> {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: msg.from,
+      to: msg.to,
+      cc: msg.cc,
+      subject: msg.subject,
+      html: msg.html,
+      text: msg.text,
+      reply_to: msg.replyTo,
+      tags: msg.tags,
+      headers: msg.headers,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  const data = (await response.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
+  if (!response.ok) {
+    throw new Error(`Resend ${response.status}: ${data.message ?? data.name ?? 'Email request failed'}`);
+  }
+  if (!data.id) throw new Error('Resend did not return an email ID');
+  return data.id;
 }
 
 let transporter: Transporter | null = null;
@@ -345,6 +397,11 @@ export async function sendEmail(options: SendEmailOptions): Promise<string | nul
     tags,
     headers: finalHeaders,
   };
+
+  if (config.provider === 'resend') {
+    if (!config.resendApiKey) throw new Error('Resend API key is missing');
+    return sendViaResend(msg, config.resendApiKey);
+  }
 
   if (config.provider === 'postbound') {
     if (!config.postboundKey) throw new Error('Postbound API key is missing');
