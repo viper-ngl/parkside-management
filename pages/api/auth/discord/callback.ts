@@ -138,11 +138,29 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
       return res.redirect('/settings?tab=connections&linked=discord');
     }
 
-    const existingDiscord = await backendRequest<DiscordConnectionResponse>(
+    let existingDiscord = await backendRequest<DiscordConnectionResponse>(
       '/portal/account-connections/discord/by-discord/' + encodeURIComponent(discordUser.id),
       'GET',
     );
 
+    // Preserve sign-in for accounts linked before connections moved to the backend.
+    if (!existingDiscord.connected) {
+      const legacy = await prisma.discordUser.findUnique({
+        where: { discordUserId: BigInt(discordUser.id) },
+      });
+      if (legacy?.robloxUserId) {
+        const migrated = await backendRequest<{ connection: DiscordConnectionResponse['connection'] }>(
+          '/portal/account-connections/discord/' + encodeURIComponent(legacy.robloxUserId.toString()),
+          'PUT',
+          {
+            discord_id: discordUser.id,
+            discord_username: discordUser.username,
+            discord_avatar: discordUser.avatar || null,
+          },
+        );
+        existingDiscord = { connected: true, connection: migrated.connection };
+      }
+    }
 
 
     const sessionToken = cookie.parse(req.headers.cookie || '').session_token;
