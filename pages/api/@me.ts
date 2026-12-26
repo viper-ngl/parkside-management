@@ -98,6 +98,15 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
             },
           },
 
+          // Read-only legacy source used once to move existing connections into MongoDB.
+          discordUser: {
+            select: {
+              discordUserId: true,
+              username: true,
+              avatar: true,
+            },
+          },
+
           googleUser: {
             select: {
               username: true,
@@ -133,6 +142,20 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           'GET',
         );
         discordConnection = linked.connection;
+        if (!discordConnection && dbuser?.discordUser) {
+          const legacy = dbuser.discordUser;
+          const migrated = await backendRequest<{ connection: { discord_id: string; discord_username: string; discord_avatar: string | null } }>(
+            '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
+            'PUT',
+            {
+              discord_id: legacy.discordUserId.toString(),
+              discord_username: legacy.username,
+              discord_avatar: legacy.avatar || null,
+            },
+          );
+          discordConnection = migrated.connection;
+          console.info('[Account Connections] Migrated legacy Discord link to Parkside backend:', userId.toString());
+        }
       } catch (error) {
         console.error('[Account Connections] Backend lookup failed:', error);
       }
