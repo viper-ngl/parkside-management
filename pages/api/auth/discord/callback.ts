@@ -60,8 +60,8 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     }
   }
 
-  let clientId = process.env.DISCORD_APPLICATION_ID;
-  let clientSecret = process.env.DISCORD_SECRET;
+  let clientId = process.env.DISCORD_APPLICATION_ID || process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
+  let clientSecret = process.env.DISCORD_SECRET || process.env.DISCORD_CLIENT_SECRET;
 
   if (!clientId || !clientSecret) {
     const configs = await prisma.instanceConfig.findMany({
