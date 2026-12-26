@@ -135,9 +135,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         },
       });
 
-      let discordConnection: { discord_id: string; discord_username: string; discord_avatar: string | null } | null = null;
+      let discordConnection: { discord_id: string; discord_username: string; discord_avatar: string | null; bloxlink_roblox_id?: string | null; bloxlink_roblox_username?: string | null; bloxlink_group_role?: string | null; bloxlink_group_rank?: number; bloxlink_status?: string } | null = null;
       try {
-        const linked = await backendRequest<{ connection: { discord_id: string; discord_username: string; discord_avatar: string | null } | null }>(
+        const linked = await backendRequest<{ connection: { discord_id: string; discord_username: string; discord_avatar: string | null; bloxlink_roblox_id?: string | null; bloxlink_roblox_username?: string | null; bloxlink_group_role?: string | null; bloxlink_group_rank?: number; bloxlink_status?: string } | null }>(
           '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
           'GET',
         );
@@ -217,6 +217,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
                 discordUserId: discordConnection.discord_id,
                 username: discordConnection.discord_username,
                 avatar: discordConnection.discord_avatar,
+                bloxlinkRobloxId: discordConnection.bloxlink_roblox_id || null,
+                bloxlinkRobloxUsername: discordConnection.bloxlink_roblox_username || null,
+                bloxlinkGroupRole: discordConnection.bloxlink_group_role || null,
+                bloxlinkGroupRank: discordConnection.bloxlink_group_rank || 0,
+                bloxlinkStatus: discordConnection.bloxlink_status || 'pending',
               }
             : null,
 
