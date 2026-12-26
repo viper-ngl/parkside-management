@@ -127,11 +127,13 @@ export default function ConnectionsPanel({
   onConnect,
   onDisconnect,
 }: ConnectionsPanelProps) {
-  const discordAvatar = login.discordUser?.avatar
-    ? `https://cdn.discordapp.com/avatars/${login.discordUser.discordUserId}/${login.discordUser.avatar}.${login.discordUser.avatar.startsWith('a_') ? 'gif' : 'png'}?size=128`
+  const discordAvatar = login.discordUser
+    ? login.discordUser.avatar
+      ? `https://cdn.discordapp.com/avatars/${login.discordUser.discordUserId}/${login.discordUser.avatar}.${login.discordUser.avatar.startsWith('a_') ? 'gif' : 'png'}?size=128`
+      : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(login.discordUser.discordUserId) >> 22n) % 6n)}.png`
     : '/discord.svg';
   const bloxlinkDetails = login.discordUser?.bloxlinkRobloxUsername
-    ? `Roblox: @${login.discordUser.bloxlinkRobloxUsername}${login.discordUser.bloxlinkGroupRole ? ` · ${login.discordUser.bloxlinkGroupRole}` : ''}`
+    ? `Roblox: @${login.discordUser.bloxlinkRobloxUsername}${login.discordUser.bloxlinkGroupRole ? ` · ${login.discordUser.bloxlinkGroupRole}` : ''}${login.discordUser.bloxlinkGroupRank ? ` · Rank ${login.discordUser.bloxlinkGroupRank}` : ''}`
     : login.discordUser?.bloxlinkStatus === 'not_linked'
       ? 'Bloxlink has not linked a Roblox account to this Discord user'
       : login.discordUser?.bloxlinkStatus === 'not_configured'
