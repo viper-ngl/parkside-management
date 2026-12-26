@@ -26,6 +26,7 @@ type EmailConfigResponse = {
   provider?: string;
   from?: string;
   postboundKey?: string;
+  resendApiKey?: string;
   smtpHost?: string;
   smtpPort?: string;
   smtpSecure?: boolean;
@@ -54,6 +55,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     const [provider, setProvider] = useState('');
     const [from, setFrom] = useState('');
     const [postboundKey, setPostboundKey] = useState('');
+    const [resendApiKey, setResendApiKey] = useState('');
     const [smtpHost, setSmtpHost] = useState('');
     const [smtpPort, setSmtpPort] = useState('');
     const [smtpSecure, setSmtpSecure] = useState(false);
@@ -67,6 +69,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       provider: '',
       from: '',
       postboundKey: '',
+      resendApiKey: '',
       smtpHost: '',
       smtpPort: '',
       smtpSecure: false,
@@ -81,6 +84,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         provider !== savedRef.current.provider ||
         from !== savedRef.current.from ||
         postboundKey !== savedRef.current.postboundKey ||
+        resendApiKey !== savedRef.current.resendApiKey ||
         smtpHost !== savedRef.current.smtpHost ||
         smtpPort !== savedRef.current.smtpPort ||
         smtpSecure !== savedRef.current.smtpSecure ||
@@ -92,6 +96,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         provider,
         from,
         postboundKey,
+        resendApiKey,
         smtpHost,
         smtpPort,
         smtpSecure,
@@ -115,6 +120,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       setProvider(data.provider ?? '');
       setFrom(data.from ?? '');
       setPostboundKey(data.postboundKey ?? '');
+      setResendApiKey(data.resendApiKey ?? '');
       setSmtpHost(data.smtpHost ?? '');
       setSmtpPort(data.smtpPort ?? '');
       setSmtpSecure(Boolean(data.smtpSecure));
@@ -126,6 +132,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         provider: data.provider ?? '',
         from: data.from ?? '',
         postboundKey: data.postboundKey ?? '',
+        resendApiKey: data.resendApiKey ?? '',
         smtpHost: data.smtpHost ?? '',
         smtpPort: data.smtpPort ?? '',
         smtpSecure: Boolean(data.smtpSecure),
@@ -175,6 +182,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
                   provider,
                   from,
                   postboundKey,
+                  resendApiKey,
                   smtpHost,
                   smtpPort,
                   smtpSecure,
@@ -203,6 +211,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       provider,
       from,
       postboundKey,
+      resendApiKey,
       smtpHost,
       smtpPort,
       smtpSecure,
@@ -242,6 +251,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     };
 
     const savedKey = postboundKey === '••••••••';
+    const savedResendKey = resendApiKey === '••••••••';
     const savedPass = smtpPass === '••••••••';
     const locked = loading || envManaged;
 
@@ -280,8 +290,9 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
             className={inputClass}
           >
             <option value=''>Disabled</option>
+            <option value='resend'>Resend</option>
             <option value='postbound'>Postbound</option>
-            <option value='smtp'>SMTP</option>
+            <option value='smtp'>SMTP (self-hosted)</option>
           </select>
           {!provider ? (
             <p className='mt-1.5 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500'>
@@ -304,6 +315,29 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
             />
             <p className='mt-1.5 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500'>
               The domain must be verified with your provider.
+            </p>
+          </div>
+        ) : null}
+
+        {provider === 'resend' ? (
+          <div>
+            <label className={labelClass}>Resend API key</label>
+            <input
+              type='password'
+              value={resendApiKey}
+              onChange={(event) => setResendApiKey(event.target.value)}
+              autoComplete='off'
+              placeholder={savedResendKey ? 'Saved — type to replace' : 're_…'}
+              disabled={locked}
+              className={inputClass}
+            />
+            {savedResendKey ? (
+              <p className='mt-1.5 text-[11px] text-zinc-400 dark:text-zinc-500'>
+                A key is stored. Leave it as-is to keep it, or type a new one to rotate.
+              </p>
+            ) : null}
+            <p className='mt-1.5 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500'>
+              Use a Resend API key with sending access. The sender domain must be verified in Resend.
             </p>
           </div>
         ) : null}
@@ -407,7 +441,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         ) : null}
 
         {!envManaged ? (
-          <div className='pt-1'>
+          <div className='space-y-3 pt-1'>
             <label className={labelClass}>Send a test email</label>
             <div className='flex items-center gap-2'>
               <input
@@ -435,6 +469,15 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
                 Test
               </button>
             </div>
+            <button
+              type='button'
+              onClick={() => void save()}
+              disabled={locked || saving}
+              className='inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
+            >
+              {saving ? <IconLoader2 className='h-4 w-4 animate-spin' /> : null}
+              {saving ? 'Saving…' : 'Save email settings'}
+            </button>
           </div>
         ) : null}
       </div>
