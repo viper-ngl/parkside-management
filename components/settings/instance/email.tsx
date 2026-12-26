@@ -235,6 +235,12 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     const handleTest = async () => {
       setTesting(true);
       try {
+        // Test the values currently on screen, not a stale saved configuration.
+        if (computeDirty()) {
+          const saved = await save();
+          if (!saved) return;
+        }
+
         const response = await fetch('/api/admin/email-test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
