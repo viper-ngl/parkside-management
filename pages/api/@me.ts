@@ -1,6 +1,7 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import cache from '@/utils/cache';
 import prisma from '@/utils/database';
+import { backendRequest } from '@/utils/parksideBackend';
 import { getUsername, getThumbnail, getDisplayName } from '@/utils/userinfoEngine';
 import type { NextApiResponse } from 'next';
 
@@ -97,14 +98,6 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
             },
           },
 
-          discordUser: {
-            select: {
-              discordUserId: true,
-              username: true,
-              avatar: true,
-            },
-          },
-
           googleUser: {
             select: {
               username: true,
@@ -132,6 +125,17 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           },
         },
       });
+
+      let discordConnection: { discord_id: string; discord_username: string; discord_avatar: string | null } | null = null;
+      try {
+        const linked = await backendRequest<{ connection: { discord_id: string; discord_username: string; discord_avatar: string | null } | null }>(
+          '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
+          'GET',
+        );
+        discordConnection = linked.connection;
+      } catch (error) {
+        console.error('[Account Connections] Backend lookup failed:', error);
+      }
 
       const bannedWorkspaceIds = new Set(
         dbuser?.workspaceBans.map((ban) => ban.workspaceGroupId) ?? [],
@@ -185,11 +189,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           isFirstLogin: dbuser?.isFirstLogin ?? true,
           hasPassword: Boolean(dbuser?.info?.passwordhash),
 
-          discordUser: dbuser?.discordUser
+          discordUser: discordConnection
             ? {
-                discordUserId: dbuser.discordUser.discordUserId.toString(),
-                username: dbuser.discordUser.username,
-                avatar: dbuser.discordUser.avatar,
+                discordUserId: discordConnection.discord_id,
+                username: discordConnection.discord_username,
+                avatar: discordConnection.discord_avatar,
               }
             : null,
 
