@@ -189,7 +189,7 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
       );
     }
 
-    return buildConfig('console', null, null, null, 'instance');
+    return buildConfig('console', null, null, null, null, 'instance');
   }
 
   const provider: EmailProviderKind | null = resendKey ? 'resend' : pbKey ? 'postbound' : smtpHost ? 'smtp' : null;
@@ -232,7 +232,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   }
 
   const instanceConfig = await fromInstanceConfig().catch(() => null);
-  const config = instanceConfig ?? fromEnv() ?? buildConfig('console', null, null, null, 'none');
+  const config = instanceConfig ?? fromEnv() ?? buildConfig('console', null, null, null, null, 'none');
 
   configCache = { value: config, expiresAt: Date.now() + CONFIG_CACHE_TTL_MS };
 
