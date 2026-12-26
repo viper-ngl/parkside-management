@@ -3,7 +3,7 @@ import type { AuthenticatedRequest } from '@/lib/withAuth';
 import Package from '@/package.json';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { setSessionCookie } from '@/utils/authCookies';
-import prisma from '@/utils/database';
+import { backendRequest } from '@/utils/parksideBackend';
 import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
 import { createSession, getSessionByToken } from '@/utils/session';
@@ -17,6 +17,8 @@ type DiscordTokenResponse = {
   expires_in: number;
   refresh_token: string;
 };
+
+type DiscordConnectionResponse = { connected: boolean; connection: { roblox_user_id: string; discord_id: string; discord_username: string; discord_avatar: string | null } | null };
 
 type DiscordUserResponse = {
   id: string;
@@ -119,50 +121,44 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     const discordUser = userResponse.data;
     const discordUserId = BigInt(discordUser.id);
 
-    const existingDiscord = await prisma.discordUser.findUnique({
-      where: { discordUserId },
-    });
-
     if (isLink) {
       const userId = oauthState.userId!;
-
-      if (existingDiscord?.robloxUserId && existingDiscord.robloxUserId !== userId) {
-        return res.redirect(accountError('already_linked'));
+      try {
+        await backendRequest('/portal/account-connections/discord/' + encodeURIComponent(userId.toString()), 'PUT', {
+          discord_id: discordUser.id,
+          discord_username: discordUser.username,
+          discord_avatar: discordUser.avatar || null,
+        });
+      } catch (error) {
+        const status = (error as Error & { status?: number }).status;
+        if (status === 409) return res.redirect(accountError('already_linked'));
+        throw error;
       }
 
-      await prisma.discordUser.upsert({
-        where: { discordUserId },
-        update: {
-          username: discordUser.username,
-          avatar: discordUser.avatar,
-          robloxUserId: userId,
-        },
-        create: {
-          discordUserId,
-          username: discordUser.username,
-          avatar: discordUser.avatar,
-          robloxUserId: userId,
-        },
-      });
-
       await invalidateUserProfileCache(userId);
-
       return res.redirect('/settings?tab=connections&linked=discord');
     }
+
+    const existingDiscord = await backendRequest<DiscordConnectionResponse>(
+      '/portal/account-connections/discord/by-discord/' + encodeURIComponent(discordUser.id),
+      'GET',
+    );
+
+
 
     const sessionToken = cookie.parse(req.headers.cookie || '').session_token;
     if (sessionToken && (await getSessionByToken(sessionToken))) {
       return res.redirect('/');
     }
 
-    if (!existingDiscord?.robloxUserId) {
+    if (!existingDiscord.connected || !existingDiscord.connection?.roblox_user_id) {
       return res.redirect('/login?error=not_linked');
     }
 
     const ipAddress = getClientIp(req);
 
     const session = await createSession(
-      existingDiscord.robloxUserId,
+      BigInt(existingDiscord.connection.roblox_user_id),
       ipAddress,
       req.headers['user-agent'],
     );
