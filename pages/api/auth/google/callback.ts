@@ -48,7 +48,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
 
   const isLink = oauthState.userId !== null;
   const accountError = (code: string) =>
-    \`/settings?tab=connections&error=\${encodeURIComponent(code)}\`;
+    `/settings?tab=connections&error=${encodeURIComponent(code)}`;
 
   const baseUrl = getCanonicalOrigin();
   if (!baseUrl) {
@@ -90,7 +90,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     return res.redirect(isLink ? accountError('config_error') : '/login?error=config_error');
   }
 
-  const redirectUri = \`\${baseUrl}/api/auth/google/callback\`;
+  const redirectUri = `${baseUrl}/api/auth/google/callback`;
   const sessionToken = cookie.parse(req.headers.cookie || '').session_token;
   const activeSession = sessionToken ? await getSessionByToken(sessionToken) : null;
 
@@ -119,7 +119,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     const tokenData = (await tokenResponse.json()) as GoogleTokenResponse;
     if (!tokenResponse.ok || !tokenData.access_token) {
       throw new Error(
-        \`Google token exchange failed (\${tokenResponse.status}): \${tokenData.error ?? 'missing access token'}\`,
+        `Google token exchange failed (${tokenResponse.status}): ${tokenData.error ?? 'missing access token'}`,
       );
     }
 
@@ -128,12 +128,12 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
 
     const profileResponse = await fetch(profileUrl, {
       headers: {
-        Authorization: \`Bearer \${tokenData.access_token}\`,
+        Authorization: `Bearer ${tokenData.access_token}`,
       },
     });
 
     if (!profileResponse.ok) {
-      throw new Error(\`Google profile request failed (\${profileResponse.status})\`);
+      throw new Error(`Google profile request failed (${profileResponse.status})`);
     }
 
     const profile = (await profileResponse.json()) as GoogleProfileResponse;
