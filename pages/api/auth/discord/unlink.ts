@@ -1,7 +1,7 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { validateCsrf } from '@/utils/csrf';
-import prisma from '@/utils/database';
+import { backendRequest } from '@/utils/parksideBackend';
 import type { NextApiResponse } from 'next';
 
 export default withAuth(handler);
@@ -22,17 +22,14 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
     const robloxUserId = BigInt(req.auth.userId);
 
-    const discordEntry = await prisma.discordUser.findFirst({
-      where: { robloxUserId },
-    });
+    const result = await backendRequest<{ deleted: boolean }>(
+      '/portal/account-connections/discord/' + encodeURIComponent(robloxUserId.toString()),
+      'DELETE',
+    );
 
-    if (!discordEntry) {
+    if (!result.deleted) {
       return res.status(404).json({ error: 'No Discord account linked' });
     }
-
-    await prisma.discordUser.delete({
-      where: { discordUserId: discordEntry.discordUserId },
-    });
 
     await invalidateUserProfileCache(robloxUserId);
 
