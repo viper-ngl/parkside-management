@@ -161,7 +161,7 @@ export default function ConnectionsPanel({
             name='Discord'
             description='Connect your Discord account'
             avatar={discordAvatar}
-            invertAvatar={!login.discordUser?.avatar}
+            invertAvatar={!login.discordUser}
             identity={login.discordUser?.username || null}
             details={bloxlinkDetails}
             available={oauthConfig.discord.available}
