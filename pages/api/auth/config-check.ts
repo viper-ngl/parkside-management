@@ -3,7 +3,7 @@ import prisma from '@/utils/database';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 const CACHE_KEY = 'orbit:auth:config-check';
-const CACHE_TTL = 60 * 60 * 24 * 30;
+const CACHE_TTL = 60;
 
 type OAuthProvider = {
   available: boolean;
@@ -87,7 +87,7 @@ export default async function handler(
     const googleUsingEnvVars = hasGoogleEnvCredentials;
 
     const google: OAuthProvider = {
-      available: !!googleClientId,
+      available: !!(googleClientId && googleSecret),
       oauthOnly: googleUsingEnvVars
         ? envOAuthOnly
         : configMap.oauthOnlyLogin === true || configMap.oauthOnlyLogin === 'true',
@@ -113,7 +113,7 @@ export default async function handler(
     const discordUsingEnvVars = hasDiscordEnvCredentials;
 
     const discord: OAuthProvider = {
-      available: !!discordClientId,
+      available: !!(discordClientId && discordSecret),
       oauthOnly: discordUsingEnvVars
         ? envOAuthOnly
         : configMap.oauthOnlyLogin === true || configMap.oauthOnlyLogin === 'true',
