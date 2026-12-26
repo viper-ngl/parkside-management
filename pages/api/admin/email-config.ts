@@ -18,6 +18,12 @@ function isValidSender(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
 }
 
+/**
+ * Provider settings are managed by environment variables only when an
+ * outgoing-mail provider is configured there. Mailbox-domain/webhook
+ * variables are separate and must not prevent an owner from configuring
+ * transactional SMTP delivery in the instance settings.
+ */
 function envManaged(): boolean {
   return Boolean(
     process.env.EMAIL_PROVIDER ||
@@ -28,9 +34,7 @@ function envManaged(): boolean {
     process.env.SMTP_SECURE ||
     process.env.SMTP_USER ||
     process.env.SMTP_PASS ||
-    process.env.SMTP_FROM ||
-    process.env.USER_EMAIL_DOMAIN ||
-    process.env.PB_WEBHOOK_SECRET,
+    process.env.SMTP_FROM,
   );
 }
 
