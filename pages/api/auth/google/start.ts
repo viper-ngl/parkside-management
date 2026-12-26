@@ -7,7 +7,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 function getRedirectUri(): string | null {
   const origin = getCanonicalOrigin();
-  return origin ? \`\${origin}/api/auth/google/callback\` : null;
+  return origin ? `${origin}/api/auth/google/callback` : null;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
