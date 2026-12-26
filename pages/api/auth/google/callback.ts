@@ -8,8 +8,20 @@ import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
 import { createSession, getSessionByToken } from '@/utils/session';
 import cookie from 'cookie';
-import { google } from 'googleapis';
 import type { NextApiResponse } from 'next';
+
+type GoogleTokenResponse = {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+};
+
+type GoogleProfileResponse = {
+  resourceName?: string;
+  names?: Array<{ displayName?: string }>;
+  photos?: Array<{ url?: string }>;
+  emailAddresses?: Array<{ value?: string }>;
+};
 
 export default async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -36,7 +48,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
 
   const isLink = oauthState.userId !== null;
   const accountError = (code: string) =>
-    `/settings?tab=connections&error=${encodeURIComponent(code)}`;
+    \`/settings?tab=connections&error=\${encodeURIComponent(code)}\`;
 
   const baseUrl = getCanonicalOrigin();
   if (!baseUrl) {
@@ -78,12 +90,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     return res.redirect(isLink ? accountError('config_error') : '/login?error=config_error');
   }
 
-  const oauth2Client = new google.auth.OAuth2(
-    clientId,
-    clientSecret,
-    `${baseUrl}/api/auth/google/callback`,
-  );
-
+  const redirectUri = \`\${baseUrl}/api/auth/google/callback\`;
   const sessionToken = cookie.parse(req.headers.cookie || '').session_token;
   const activeSession = sessionToken ? await getSessionByToken(sessionToken) : null;
 
@@ -92,26 +99,44 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
   }
 
   try {
-    const { tokens } = await oauth2Client.getToken(code as string);
+    // Exchange the one-time authorization code with Google's OAuth endpoint.
+    // This uses the exact OAuth flow without loading the 30+ MB googleapis
+    // discovery-client package into the Cloudflare Worker bundle.
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code: code as string,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+      }),
+    });
 
-    if (!tokens.access_token) {
-      throw new Error('No access token returned');
+    const tokenData = (await tokenResponse.json()) as GoogleTokenResponse;
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      throw new Error(
+        \`Google token exchange failed (\${tokenResponse.status}): \${tokenData.error ?? 'missing access token'}\`,
+      );
     }
 
-    oauth2Client.setCredentials(tokens);
+    const profileUrl = new URL('https://people.googleapis.com/v1/people/me');
+    profileUrl.searchParams.set('personFields', 'names,photos,emailAddresses');
 
-    const peopleService = google.people({
-      version: 'v1',
-      auth: oauth2Client,
+    const profileResponse = await fetch(profileUrl, {
+      headers: {
+        Authorization: \`Bearer \${tokenData.access_token}\`,
+      },
     });
 
-    const profileResponse = await peopleService.people.get({
-      resourceName: 'people/me',
-      personFields: 'names,photos,emailAddresses',
-    });
+    if (!profileResponse.ok) {
+      throw new Error(\`Google profile request failed (\${profileResponse.status})\`);
+    }
 
-    const profile = profileResponse.data;
-
+    const profile = (await profileResponse.json()) as GoogleProfileResponse;
     const googleId = profile.resourceName?.replace('people/', '');
 
     if (!googleId) {
@@ -119,9 +144,7 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     }
 
     const displayName = profile.names?.[0]?.displayName ?? 'Unknown';
-
     const avatar = profile.photos?.[0]?.url ?? null;
-
     const email = profile.emailAddresses?.[0]?.value ?? null;
 
     if (emailFiltration) {
