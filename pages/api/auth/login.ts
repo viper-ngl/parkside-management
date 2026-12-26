@@ -350,28 +350,45 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Response>) {
     let user = await cache.get<DatabaseUser>(`login:user:${id}`);
 
     if (!user) {
-      user = (await prisma.user
-        .findUnique({
-          where: {
-            userid: id,
-          },
-          select: {
-            info: true,
-            roles: true,
-            isOwner: true,
-          },
-        })
-        .catch((error) => {
+      user = (await (async () => {
+        try {
+          // Neon HTTP cannot run Prisma's implicit transaction for nested relation reads.
+          // Read each model independently so login remains compatible with the HTTP adapter.
+          const account = await prisma.user.findUnique({
+            where: { userid: BigInt(id) },
+            select: { isOwner: true },
+          });
+
+          if (!account) return null;
+
+          const [info, roles] = await Promise.all([
+            prisma.userInfo.findUnique({
+              where: { userid: BigInt(id) },
+              select: { passwordhash: true },
+            }),
+            prisma.role.findMany({
+              where: { members: { some: { userid: BigInt(id) } } },
+              select: { workspaceGroupId: true },
+            }),
+          ]);
+
+          return {
+            info,
+            roles,
+            isOwner: account.isOwner,
+          } as DatabaseUser;
+        } catch (error: any) {
           console.error('Database error:', error);
 
-          if (error.name === 'PrismaClientInitializationError') {
+          if (error?.name === 'PrismaClientInitializationError') {
             return {
               error: 'Database connection error',
             } as DatabaseResponse;
           }
 
-          return null;
-        })) as DatabaseUser | null;
+          throw error;
+        }
+      })()) as DatabaseUser | DatabaseResponse | null;
 
       if (user && !('error' in user)) {
         await cache.set(`login:user:${id}`, user, 300);
