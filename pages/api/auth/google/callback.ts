@@ -8,7 +8,6 @@ import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
 import { createSession, getSessionByToken } from '@/utils/session';
 import cookie from 'cookie';
-import { google } from 'googleapis';
 import type { NextApiResponse } from 'next';
 
 export default async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
@@ -78,12 +77,6 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     return res.redirect(isLink ? accountError('config_error') : '/login?error=config_error');
   }
 
-  const oauth2Client = new google.auth.OAuth2(
-    clientId,
-    clientSecret,
-    `${baseUrl}/api/auth/google/callback`,
-  );
-
   const sessionToken = cookie.parse(req.headers.cookie || '').session_token;
   const activeSession = sessionToken ? await getSessionByToken(sessionToken) : null;
 
@@ -92,6 +85,14 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
   }
 
   try {
+    // Keep the large Google SDK out of the Worker's eager startup path.
+    const { google } = await import('googleapis');
+    const oauth2Client = new google.auth.OAuth2(
+      clientId,
+      clientSecret,
+      `${baseUrl}/api/auth/google/callback`,
+    );
+
     const { tokens } = await oauth2Client.getToken(code as string);
 
     if (!tokens.access_token) {
