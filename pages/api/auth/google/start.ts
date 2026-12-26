@@ -3,7 +3,6 @@ import { createOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin, redirectToCanonicalOrigin } from '@/utils/origin';
 import { getSessionByToken } from '@/utils/session';
 import * as cookie from 'cookie';
-import { google } from 'googleapis';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 function getRedirectUri(): string | null {
@@ -35,10 +34,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     linkUserId = session.userId;
   }
 
-  let clientId: string | undefined;
-  let secret: string | undefined;
-  clientId = process.env.GOOGLE_APP_ID;
-  secret = process.env.GOOGLE_SECRET;
+  let clientId: string | undefined = process.env.GOOGLE_APP_ID;
+  let secret: string | undefined = process.env.GOOGLE_SECRET;
   if (!clientId) {
     try {
       const configs = await prisma.instanceConfig.findMany({
@@ -96,18 +93,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     isLink ? (linkUserId ?? undefined) : undefined,
   );
 
-  const scopes = ['email', 'openid', 'profile'];
-
-  const oauth2 = new google.auth.OAuth2(clientId, secret, redirectUri);
-
-  const authUrl = oauth2.generateAuthUrl({
-    access_type: 'online',
-    scope: scopes,
-    include_granted_scopes: true,
-    state,
+  // Construct the authorization URL directly. Importing googleapis here pulls
+  // every Google API discovery client into the server bundle, although this
+  // route only needs the standard OAuth authorization endpoint.
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.search = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
-  });
+    response_type: 'code',
+    scope: 'email openid profile',
+    access_type: 'online',
+    include_granted_scopes: 'true',
+    state,
+  }).toString();
 
-  res.redirect(authUrl);
+  return res.redirect(authUrl.toString());
 }
