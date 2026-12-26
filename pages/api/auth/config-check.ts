@@ -38,8 +38,8 @@ export default async function handler(
 
     const envGoogleAppId = process.env.GOOGLE_APP_ID;
     const envGoogleSecret = process.env.GOOGLE_SECRET;
-    const envDiscordAppId = process.env.DISCORD_APPLICATION_ID;
-    const envDiscordSecret = process.env.DISCORD_SECRET;
+    const envDiscordAppId = process.env.DISCORD_APPLICATION_ID || process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
+    const envDiscordSecret = process.env.DISCORD_SECRET || process.env.DISCORD_CLIENT_SECRET;
     const envOAuthOnly = process.env.ROBLOX_OAUTH_ONLY === 'true';
 
     const hasGoogleEnvCredentials = !!envGoogleAppId && !!envGoogleSecret;
@@ -98,19 +98,11 @@ export default async function handler(
       usingEnvVars: googleUsingEnvVars,
     };
 
-    const discordClientId = hasDiscordEnvCredentials
-      ? envDiscordAppId
-      : typeof configMap.discordAppID === 'string'
-        ? configMap.discordAppID
-        : undefined;
+    const discordClientId = envDiscordAppId || (typeof configMap.discordAppID === 'string' ? configMap.discordAppID : undefined);
 
-    const discordSecret = hasDiscordEnvCredentials
-      ? envDiscordSecret
-      : typeof configMap.discordAppSecret === 'string'
-        ? configMap.discordAppSecret
-        : undefined;
+    const discordSecret = envDiscordSecret || (typeof configMap.discordAppSecret === 'string' ? configMap.discordAppSecret : undefined);
 
-    const discordUsingEnvVars = hasDiscordEnvCredentials;
+    const discordUsingEnvVars = !!(envDiscordAppId && envDiscordSecret);
 
     const discord: OAuthProvider = {
       available: !!(discordClientId && discordSecret),
