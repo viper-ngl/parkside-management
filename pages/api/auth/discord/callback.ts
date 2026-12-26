@@ -119,8 +119,6 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     );
 
     const discordUser = userResponse.data;
-    const discordUserId = BigInt(discordUser.id);
-
     if (isLink) {
       const userId = oauthState.userId!;
       try {
