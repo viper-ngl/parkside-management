@@ -4,7 +4,7 @@
   "private": false,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "cross-env NODE_OPTIONS=\"--max-old-space-size=4096\" next build --webpack",
+    "build": "prisma generate && cross-env NODE_OPTIONS=\"--max-old-space-size=4096\" next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
