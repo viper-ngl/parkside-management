@@ -49,6 +49,7 @@ type ProviderCardProps = {
   identity?: string | null;
   available: boolean;
   loading: boolean;
+  details?: string | null;
   onConnect: () => void;
   onDisconnect: () => void;
 };
@@ -61,6 +62,7 @@ function ProviderCard({
   identity,
   available,
   loading,
+  details,
   onConnect,
   onDisconnect,
 }: ProviderCardProps) {
@@ -85,6 +87,7 @@ function ProviderCard({
         <p className='mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400'>
           {identity || description}
         </p>
+        {details ? <p className='mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400'>{details}</p> : null}
       </div>
 
       {loading ? (
@@ -125,8 +128,17 @@ export default function ConnectionsPanel({
   onDisconnect,
 }: ConnectionsPanelProps) {
   const discordAvatar = login.discordUser?.avatar
-    ? `https://cdn.discordapp.com/avatars/${login.discordUser.discordUserId}/${login.discordUser.avatar}.png`
+    ? `https://cdn.discordapp.com/avatars/${login.discordUser.discordUserId}/${login.discordUser.avatar}.${login.discordUser.avatar.startsWith('a_') ? 'gif' : 'png'}?size=128`
     : '/discord.svg';
+  const bloxlinkDetails = login.discordUser?.bloxlinkRobloxUsername
+    ? `Roblox: @${login.discordUser.bloxlinkRobloxUsername}${login.discordUser.bloxlinkGroupRole ? ` · ${login.discordUser.bloxlinkGroupRole}` : ''}`
+    : login.discordUser?.bloxlinkStatus === 'not_linked'
+      ? 'Bloxlink has not linked a Roblox account to this Discord user'
+      : login.discordUser?.bloxlinkStatus === 'not_configured'
+        ? 'Discord connected · Bloxlink sync is not configured'
+        : login.discordUser?.bloxlinkStatus === 'sync_error'
+          ? 'Discord connected · Bloxlink sync could not complete'
+          : null;
 
   const googleAvatar = login.googleUser?.avatar
     ? `/api/google/avatar-proxy?url=${encodeURIComponent(login.googleUser.avatar)}`
@@ -149,6 +161,7 @@ export default function ConnectionsPanel({
             avatar={discordAvatar}
             invertAvatar={!login.discordUser?.avatar}
             identity={login.discordUser?.username || null}
+            details={bloxlinkDetails}
             available={oauthConfig.discord.available}
             loading={oauthConfig.loading}
             onConnect={() => onConnect('discord')}
