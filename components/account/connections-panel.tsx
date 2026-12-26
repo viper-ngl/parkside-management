@@ -52,6 +52,7 @@ type ProviderCardProps = {
   details?: string | null;
   onConnect: () => void;
   onDisconnect: () => void;
+  onRefresh?: () => void;
 };
 
 function ProviderCard({
@@ -65,6 +66,7 @@ function ProviderCard({
   details,
   onConnect,
   onDisconnect,
+  onRefresh,
 }: ProviderCardProps) {
   const connected = Boolean(identity);
 
@@ -97,13 +99,24 @@ function ProviderCard({
           Unavailable
         </span>
       ) : connected ? (
-        <button
-          type='button'
-          onClick={onDisconnect}
-          className='rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600'
-        >
-          Disconnect
-        </button>
+        <div className='flex items-center gap-2'>
+          {onRefresh ? (
+            <button
+              type='button'
+              onClick={onRefresh}
+              className='rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600'
+            >
+              Refresh profile
+            </button>
+          ) : null}
+          <button
+            type='button'
+            onClick={onDisconnect}
+            className='rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600'
+          >
+            Disconnect
+          </button>
+        </div>
       ) : (
         <button
           type='button'
@@ -168,6 +181,7 @@ export default function ConnectionsPanel({
             loading={oauthConfig.loading}
             onConnect={() => onConnect('discord')}
             onDisconnect={() => onDisconnect('discord')}
+            onRefresh={() => onConnect('discord')}
           />
 
           <ProviderCard
