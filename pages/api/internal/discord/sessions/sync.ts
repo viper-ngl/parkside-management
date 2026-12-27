@@ -24,7 +24,7 @@ function asDiscordId(value: unknown) {
 async function findWorkspaceUser(discordId: unknown, username: unknown) {
   const id = asDiscordId(discordId);
   if (id) {
-    const linked = await prisma.DiscordUser.findUnique({
+    const linked = await prisma.discordUser.findUnique({
       where: { discordUserId: id },
       select: { robloxUserId: true },
     });
