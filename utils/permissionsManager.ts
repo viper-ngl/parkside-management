@@ -302,10 +302,14 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
       return handler(req, res);
     }
 
-    if (!req.query.id)
-      return res.status(400).json({ success: false, error: 'Missing required fields' });
-
-    const workspaceId = parseInt(req.query.id as string);
+    const rawWorkspaceId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
+    const workspaceId =
+      typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+        ? Number(rawWorkspaceId)
+        : NaN;
+    if (!Number.isSafeInteger(workspaceId) || workspaceId <= 0) {
+      return res.status(400).json({ success: false, error: 'Invalid workspace id' });
+    }
     const cacheKey = `permissions_${uid}_${workspaceId}`;
     const now = Date.now();
     const generation = permissionGenerations.get(workspaceId) ?? 0;
@@ -401,7 +405,14 @@ export function withPermissionCheckSsr(
 
     if (!query.id) return { redirect: { destination: '/', permanent: false } };
 
-    const workspaceId = parseInt(query.id as string);
+    const rawWorkspaceId = Array.isArray(query.id) ? query.id[0] : query.id;
+    const workspaceId =
+      typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+        ? Number(rawWorkspaceId)
+        : NaN;
+    if (!Number.isSafeInteger(workspaceId) || workspaceId <= 0) {
+      return { redirect: { destination: '/', permanent: false } };
+    }
     const cacheKey = `permissions_${uid}_${workspaceId}`;
     const now = Date.now();
     const generation = permissionGenerations.get(workspaceId) ?? 0;
