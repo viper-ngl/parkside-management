@@ -6,7 +6,7 @@ import { getUsername, getThumbnail, getDisplayName } from '@/utils/userinfoEngin
 import type { NextApiResponse } from 'next';
 
 type User = {
-  userId: bigint;
+  userId: number;
   username: string;
   canMakeWorkspace: boolean;
   displayname: string;
@@ -224,7 +224,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         success: true,
 
         user: {
-          userId,
+          userId: Number(userId),
           username: roblox.username,
           displayname: roblox.displayname,
           thumbnail: roblox.thumbnail,
