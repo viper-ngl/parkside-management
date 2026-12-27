@@ -18,7 +18,7 @@ export function verifyWorkspace(req: NextApiRequest): boolean {
 
   const pathname = req.url?.split('?')[0] ?? '';
   if (pathname.startsWith('/api/workspace/')) {
-    return /^[1-9]\\d*$/.test(workspace) && Number.isSafeInteger(Number(workspace));
+    return /^[1-9]\d*$/.test(workspace) && Number.isSafeInteger(Number(workspace));
   }
 
   return /^[A-Za-z0-9_-]+$/.test(workspace);
