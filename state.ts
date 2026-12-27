@@ -64,8 +64,7 @@ const loginState = stableAtom<LoginState>({
 const workspacestate = stableAtom({
   key: 'workspacestate',
   default: {
-    groupId:
-      typeof window !== 'undefined' ? parseInt(window.location.pathname.split('/')[2], 10) || 0 : 0,
+    groupId: 0,
     groupThumbnail: '',
     customName: '',
     groupName: '',
