@@ -21,21 +21,28 @@ export default withAuth(async function handler(
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
 
-  const workspaceGroupId = parseInt(req.query.id as string, 10);
-  if (!workspaceGroupId)
+  const rawWorkspaceId = req.query.id;
+  const workspaceGroupId =
+    typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+      ? Number(rawWorkspaceId)
+      : NaN;
+  if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0) {
     return res.status(400).json({ success: false, error: 'Invalid workspace id' });
+  }
 
-  const userid = req.auth.userId ? Number(req.auth.userId) : null;
-  if (!userid) return res.status(401).json({ success: false, error: 'Not logged in' });
+  const userId = req.auth.userId;
+  if (typeof userId !== 'bigint' || userId <= 0n) {
+    return res.status(401).json({ success: false, error: 'Not logged in' });
+  }
 
-  const cached = await cache.get<Data>(`member:${workspaceGroupId}:${userid}`);
+  const cached = await cache.get<Data>(`member:${workspaceGroupId}:${userId.toString()}`);
   if (cached) return res.status(200).json(cached);
 
   const member = await prisma.workspaceMember.findUnique({
     where: {
       workspaceGroupId_userId: {
         workspaceGroupId,
-        userId: userid,
+        userId,
       },
     },
   });
