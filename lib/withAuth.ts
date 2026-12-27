@@ -209,8 +209,9 @@ export function withKey(
 
       return await handler(req, res);
     } catch (error) {
-      console.error('Authentication error:', error);
-      return res.status(500).json({ success: false, error: 'Authentication failed' });
+      console.error('API-key authenticated request failed:', { path: req.url, error });
+      if (res.headersSent) return;
+      return res.status(500).json({ success: false, error: 'Request failed' });
     }
   };
 }
@@ -329,10 +330,12 @@ export function withInstanceAuth(handler: AuthHandler): NextApiHandler {
       };
 
       return await handler(authReq, res);
-    } catch {
+    } catch (error) {
+      console.error('Instance-authenticated request failed:', { path: req.url, error });
+      if (res.headersSent) return;
       return res.status(500).json({
         success: false,
-        error: 'Authentication failed',
+        error: 'Request failed',
       });
     }
   };
