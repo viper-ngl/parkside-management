@@ -45,9 +45,11 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     });
   } catch (error) {
     console.error('Error syncing members:', error);
-    return res.status(500).json({
+    const message = error instanceof Error ? error.message : 'Failed to sync members';
+    const status = message.includes('No roles have Roblox ranks mapped') ? 409 : 502;
+    return res.status(status).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to sync members',
+      error: message,
     });
   } finally {
     syncingWorkspaces.delete(workspaceId);
