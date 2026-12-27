@@ -11,8 +11,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   const rawId = req.query.id;
-  const workspaceGroupId =
-    typeof rawId === 'string' && /^\d+$/.test(rawId) ? Number(rawId) : NaN;
+  const workspaceGroupId = typeof rawId === 'string' && /^\d+$/.test(rawId) ? Number(rawId) : NaN;
   if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0) {
     return res.status(400).json({ success: false, error: 'Invalid workspace ID' });
   }

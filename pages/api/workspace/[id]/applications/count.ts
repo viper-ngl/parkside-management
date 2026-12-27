@@ -40,8 +40,7 @@ export default withPermissionCheck(
         ? Math.round(
             (reviewed.reduce(
               (acc, item) =>
-                acc +
-                (item.reviewedAt!.getTime() - item.createdAt.getTime()) / 3600000,
+                acc + (item.reviewedAt!.getTime() - item.createdAt.getTime()) / 3600000,
               0,
             ) /
               reviewed.length) *
