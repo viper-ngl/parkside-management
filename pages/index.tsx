@@ -400,7 +400,7 @@ const Home: NextPage = () => {
     } catch (error) {
       console.error('Failed to load OAuth config:', error);
     }
-  };
+  }
 
   const saveRobloxConfig = async () => {
     setConfigLoading(true);
