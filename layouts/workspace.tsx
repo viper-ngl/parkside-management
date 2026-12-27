@@ -44,6 +44,9 @@ const workspace: LayoutProps = ({ children }) => {
       try {
         const res = await axios.get(`/api/workspace/${id}`);
         if (requestId !== requestIdRef.current) return;
+        if (!res.data?.success || res.data.workspace?.groupId !== groupId) {
+          throw new Error('Workspace response did not match the requested group.');
+        }
         setWorkspace(res.data.workspace);
         setWorkspaceLoading(false);
       } catch {
@@ -52,7 +55,7 @@ const workspace: LayoutProps = ({ children }) => {
         void router.push('/');
       }
     })();
-  }, [router, router.query.id, setWorkspace, workspace.groupId, workspace.groupName]);
+  }, [router, router.isReady, router.query.id, setWorkspace, workspace.groupId, workspace.groupName]);
 
   return (
     <div className='h-screen bg-zinc-50 dark:bg-zinc-950'>
