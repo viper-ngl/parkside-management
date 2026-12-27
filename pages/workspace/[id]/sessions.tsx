@@ -773,20 +773,20 @@ const Home: pageWithLayout<pageProps> = (props) => {
     loadSessionsForDate(selectedDate);
   };
 
-  const loadWorkspaceMembers = async () => {
+  const loadWorkspaceMembers = useCallback(async () => {
     try {
       const response = await axios.get(`/api/workspace/${router.query.id}/users`);
       setWorkspaceMembers(response.data);
     } catch (error) {
       console.error('Failed to load workspace members:', error);
     }
-  };
+  }, [router.query.id]);
 
   useEffect(() => {
     if (router.query.id) {
-      loadWorkspaceMembers();
+      void loadWorkspaceMembers();
     }
-  }, [router.query.id, workspace.yourPermission]);
+  }, [router.query.id, workspace.yourPermission, loadWorkspaceMembers]);
 
   const endSession = async (id: string) => {
     const axiosPromise = axios.delete(
