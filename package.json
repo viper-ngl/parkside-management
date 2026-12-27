@@ -14,7 +14,8 @@
     "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
     "prebuild": "prisma generate",
     "db:deploy": "prisma migrate deploy",
-    "db:status": "prisma migrate status"
+    "db:status": "prisma migrate status",
+    "db:validate": "prisma validate"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
