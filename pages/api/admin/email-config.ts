@@ -108,12 +108,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     return res.status(401).json({ success: false, error: 'Not authenticated' });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { userid: BigInt(req.auth.userId) },
-    select: { isOwner: true },
-  });
-
-  if (!user?.isOwner) {
+  // withAuth already loads the user with the session. Reuse that row rather
+  // than issuing another database round trip for the same authorization check.
+  if (!req.auth.session?.user?.isOwner) {
     return res.status(403).json({ success: false, error: 'Owner privileges required' });
   }
 
@@ -131,7 +128,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       return acc;
     }, {});
 
-    const active = await getEmailConfig();
+    // Reuse the rows already loaded for the settings response. This avoids a
+    // second identical instanceConfig query on cold cache misses.
+    const active = await getEmailConfig(rows);
     const hasStoredProvider = typeof map.emailProvider === 'string';
     const storedProvider = hasStoredProvider ? (map.emailProvider as string) : '';
     const env = envPayload();
