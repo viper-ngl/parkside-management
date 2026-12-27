@@ -54,7 +54,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
       data: {
         notes: [typeof req.body?.notes === 'string' ? req.body.notes.trim() : 'This note is empty'],
         workspaceGroupId: workspaceId,
-        groupId,
+        groupId: String(groupId),
         name: groupInfo.name,
         icon: groupIcon,
         reps: {
