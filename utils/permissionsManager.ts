@@ -304,7 +304,7 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
 
     const rawWorkspaceId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
     const workspaceId =
-      typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+      typeof rawWorkspaceId === 'string' && /^[1-9]\d*$/.test(rawWorkspaceId)
         ? Number(rawWorkspaceId)
         : NaN;
     if (!Number.isSafeInteger(workspaceId) || workspaceId <= 0) {
@@ -407,7 +407,7 @@ export function withPermissionCheckSsr(
 
     const rawWorkspaceId = Array.isArray(query.id) ? query.id[0] : query.id;
     const workspaceId =
-      typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+      typeof rawWorkspaceId === 'string' && /^[1-9]\d*$/.test(rawWorkspaceId)
         ? Number(rawWorkspaceId)
         : NaN;
     if (!Number.isSafeInteger(workspaceId) || workspaceId <= 0) {
