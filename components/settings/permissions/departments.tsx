@@ -1,6 +1,6 @@
 import { workspacestate } from '@/state';
 import { Combobox, Disclosure, Transition } from '@headlessui/react';
-import { IconCheck, IconChevronDown, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconLoader2, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import axios from 'axios';
 import clsx from 'clsx';
 import { useRouter } from 'next/router';
@@ -47,6 +47,30 @@ const DepartmentsManager: FC<Props> = ({ departments, setDepartments, users }) =
   const departmentsRef = useRef(departments);
   departmentsRef.current = departments;
   const [leadQueries, setLeadQueries] = useState<Record<string, string>>({});
+  const [syncingDiscord, setSyncingDiscord] = useState(false);
+
+  const syncDiscordDepartments = async () => {
+    if (syncingDiscord || !workspace.groupId) return;
+    setSyncingDiscord(true);
+    try {
+      const response = await axios.post(
+        `/api/workspace/${workspace.groupId}/settings/departments/sync-discord`,
+      );
+      const result = response.data || {};
+      toast.success(
+        `Discord sync complete. ${result.membershipsAdded || 0} department assignments added; ${result.skipped || 0} unlinked members skipped.`,
+        { duration: 6000 },
+      );
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.error ||
+        error?.message ||
+        'Unable to synchronize Discord department roles.';
+      toast.error(message, { duration: 7000 });
+    } finally {
+      setSyncingDiscord(false);
+    }
+  };
 
   const cancelPendingSave = (id: string) => {
     if (saveTimeouts.current[id]) {
@@ -233,6 +257,19 @@ const DepartmentsManager: FC<Props> = ({ departments, setDepartments, users }) =
               </p>
             </div>
             <div className='flex flex-wrap items-center gap-2 basis-2/5 justify-end'>
+              <button
+                type='button'
+                onClick={syncDiscordDepartments}
+                disabled={syncingDiscord || departments.length === 0}
+                className='inline-flex items-center justify-center rounded-xl border border-zinc-200 px-3.5 py-2 h-10 text-sm font-medium whitespace-nowrap text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/5'
+              >
+                {syncingDiscord ? (
+                  <IconLoader2 size={16} className='mr-1.5 animate-spin' />
+                ) : (
+                  <IconRefresh size={16} className='mr-1.5' />
+                )}
+                {syncingDiscord ? 'Syncing Discord' : 'Sync Discord Roles'}
+              </button>
               <button
                 type='button'
                 onClick={newDepartment}
