@@ -146,10 +146,14 @@ function fromEnv(): EmailConfig | null {
   );
 }
 
-async function fromInstanceConfig(): Promise<EmailConfig | null> {
-  const rows = await prisma.instanceConfig.findMany({
-    where: { key: { in: [...EMAIL_CONFIG_KEYS] } },
-  });
+async function fromInstanceConfig(
+  preloadedRows?: { key: string; value: unknown }[],
+): Promise<EmailConfig | null> {
+  const rows =
+    preloadedRows ??
+    (await prisma.instanceConfig.findMany({
+      where: { key: { in: [...EMAIL_CONFIG_KEYS] } },
+    }));
 
   const map = rows.reduce<Record<string, unknown>>((acc, row) => {
     acc[row.key] = row.value;
@@ -235,12 +239,14 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
   );
 }
 
-export async function getEmailConfig(): Promise<EmailConfig> {
+export async function getEmailConfig(
+  preloadedRows?: { key: string; value: unknown }[],
+): Promise<EmailConfig> {
   if (configCache && configCache.expiresAt > Date.now()) {
     return configCache.value;
   }
 
-  const instanceConfig = await fromInstanceConfig().catch(() => null);
+  const instanceConfig = await fromInstanceConfig(preloadedRows).catch(() => null);
   const config =
     instanceConfig ?? fromEnv() ?? buildConfig('console', null, null, null, null, 'none');
 
