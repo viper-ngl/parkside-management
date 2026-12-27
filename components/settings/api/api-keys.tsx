@@ -74,18 +74,33 @@ export const ApiKeys = ({ triggerToast }: { triggerToast: any }) => {
   const [createdKey, setCreatedKey] = useState<{ key: string } | null>(null);
 
   useEffect(() => {
-    fetchApiKeys();
+    if (typeof workspaceId === 'string' && workspaceId.length > 0) {
+      void fetchApiKeys();
+    }
   }, [workspaceId]);
 
   const fetchApiKeys = async () => {
+    if (typeof workspaceId !== 'string' || !/^[1-9]\\d*$/.test(workspaceId)) {
+      return;
+    }
+
+    setLoading(true);
     try {
-      const { data } = await axios.get(`/api/workspace/${workspaceId}/settings/api-keys`);
-      if (data.success) {
-        setApiKeys(data.apiKeys);
+      const { data } = await axios.get(
+        `/api/workspace/${encodeURIComponent(workspaceId)}/settings/api-keys`,
+      );
+      if (!data.success) {
+        throw new Error(data.error || 'The API did not return the API key list.');
       }
+      setApiKeys(Array.isArray(data.apiKeys) ? data.apiKeys : []);
     } catch (error) {
       console.error('Error fetching API keys:', error);
-      triggerToast.error('Failed to fetch API keys');
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.error || error.message
+        : error instanceof Error
+          ? error.message
+          : 'Failed to fetch API keys';
+      triggerToast.error(message);
     } finally {
       setLoading(false);
     }
