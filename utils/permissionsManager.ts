@@ -1083,6 +1083,17 @@ export async function syncGroupMembers(groupID: number): Promise<{
   }
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
+  const rankNameByRobloxId = new Map(
+    trackedRanks.map((role) => [Number(role.id), String(role.name || '').trim().toLocaleLowerCase('en-US')]),
+  );
+  const departments = await prisma.department.findMany({
+    where: { workspaceGroupId: groupID },
+    select: { id: true, name: true },
+  });
+  const departmentByName = new Map(
+    departments.map((department) => [department.name.trim().toLocaleLowerCase('en-US'), department]),
+  );
+  let departmentMembershipsAdded = 0;
   const bannedIds = new Set(
     (
       await prisma.workspaceBan.findMany({
@@ -1146,6 +1157,22 @@ export async function syncGroupMembers(groupID: number): Promise<{
       },
     });
 
+    // Match Roblox group rank names to Orbit department names (for example,
+    // a Roblox rank named "Representatives" joins the Orbit Representatives department).
+    const rankName = rankNameByRobloxId.get(robloxRoleId);
+    const matchingDepartment = rankName ? departmentByName.get(rankName) : null;
+    if (matchingDepartment) {
+      const departmentMembership = await prisma.departmentMember.createMany({
+        data: [{
+          departmentId: matchingDepartment.id,
+          workspaceGroupId: groupID,
+          userId: BigInt(userId),
+        }],
+        skipDuplicates: true,
+      });
+      departmentMembershipsAdded += departmentMembership.count;
+    }
+
     await prisma.rank.upsert({
       where: {
         userId_workspaceGroupId: {
@@ -1172,7 +1199,7 @@ export async function syncGroupMembers(groupID: number): Promise<{
     data: { lastSynced: new Date(), lastSyncedSuccessful: true },
   });
 
-  return { added, updated, checked: userRoleMap.size };
+  return { added, updated, checked: userRoleMap.size, departmentMembershipsAdded };
 }
 
 export async function checkSpecificUser(userID: number | bigint) {
