@@ -32,7 +32,7 @@ export function withHandler(
           error: 'Not valid workspace',
         });
 
-      return handler(req, res);
+      return await handler(req, res);
     } catch (error) {
       console.error('Handler error:', error);
 
