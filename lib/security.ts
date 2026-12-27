@@ -16,9 +16,12 @@ export function verifyWorkspace(req: NextApiRequest): boolean {
 
   const workspace = Array.isArray(workspaceId) ? workspaceId[0] : workspaceId;
 
-  const isValidWorkspaceId = /^[A-Za-z0-9_-]+$/.test(workspace);
-  if (!isValidWorkspaceId) return false;
-  return true;
+  const pathname = req.url?.split('?')[0] ?? '';
+  if (pathname.startsWith('/api/workspace/')) {
+    return /^[1-9]\\d*$/.test(workspace) && Number.isSafeInteger(Number(workspace));
+  }
+
+  return /^[A-Za-z0-9_-]+$/.test(workspace);
 }
 
 export function withHandler(
