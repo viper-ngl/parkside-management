@@ -38,6 +38,7 @@ export function withHandler(
       return await handler(req, res);
     } catch (error) {
       console.error('Handler error:', error);
+      if (res.headersSent) return;
 
       return res.status(500).json({
         success: false,
