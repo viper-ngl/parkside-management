@@ -1052,40 +1052,91 @@ export async function syncGroupMembers(
     include: { members: { select: { userid: true } } },
   });
 
-  const mappedRoleIds = new Set<number>();
+  const normalizeRankName = (value: string) =>
+    String(value || '')
+      .normalize('NFKD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .replace(/ies$/, 'y')
+      .replace(/s$/, '');
+
+  const orbitRoleByName = new Map<string, (typeof roles)[number]>();
   const orbitRoleByRobloxId = new Map<number, (typeof roles)[number]>();
   for (const role of roles) {
+    const normalizedName = normalizeRankName(role.name);
+    if (normalizedName && !orbitRoleByName.has(normalizedName)) {
+      orbitRoleByName.set(normalizedName, role);
+    }
     for (const groupRoleId of role.groupRoles ?? []) {
       const id = Number(groupRoleId);
-      if (!Number.isFinite(id)) continue;
-      mappedRoleIds.add(id);
-      orbitRoleByRobloxId.set(id, role);
+      if (Number.isSafeInteger(id) && id > 0) orbitRoleByRobloxId.set(id, role);
     }
   }
 
-  if (mappedRoleIds.size === 0) {
-    throw new Error('No roles have Roblox ranks mapped. Map group ranks on a role first.');
-  }
-
+  // Read the live Roblox rank catalogue first. Orbit mappings can become stale when
+  // ranks are recreated, so recover an unmapped rank by an exact normalized name match.
   const robloxRoles = await noblox.getRoles(groupID);
-  const trackedRanks = robloxRoles.filter((role) => {
-    if (role.rank === 0 || !mappedRoleIds.has(Number(role.id))) return false;
-    const normalizedName = String(role.name || '')
-      .trim()
-      .toLowerCase();
-    const isDevelopmentTeam = ['development team', 'developer', 'development'].includes(
+  const trackedRanks: typeof robloxRoles = [];
+  const newlyMappedByRole = new Map<string, bigint[]>();
+
+  for (const robloxRole of robloxRoles) {
+    const rankId = Number(robloxRole.id);
+    const rankValue = Number(robloxRole.rank);
+    if (!Number.isSafeInteger(rankId) || rankId <= 0 || rankValue === 0) continue;
+
+    const normalizedName = normalizeRankName(robloxRole.name);
+    const isDevelopmentTeam = ['developmentteam', 'developer', 'development'].includes(
       normalizedName,
     );
     const isExecutiveLeadership =
-      Number(role.rank) >= 230 ||
-      ['group holder', 'store director', 'vice director', 'executive leadership'].includes(
+      rankValue >= 230 ||
+      ['groupholder', 'storedirector', 'vicedirector', 'executiveleadership'].includes(
         normalizedName,
       );
-    return Number(role.rank) >= minimumStaffRank || isDevelopmentTeam || isExecutiveLeadership;
-  });
+    if (rankValue < minimumStaffRank && !isDevelopmentTeam && !isExecutiveLeadership) continue;
+
+    let matchedRole = orbitRoleByRobloxId.get(rankId);
+    if (!matchedRole && normalizedName) {
+      matchedRole = orbitRoleByName.get(normalizedName);
+      if (matchedRole) {
+        orbitRoleByRobloxId.set(rankId, matchedRole);
+        const mappedIds = newlyMappedByRole.get(matchedRole.id) ?? [];
+        mappedIds.push(BigInt(rankId));
+        newlyMappedByRole.set(matchedRole.id, mappedIds);
+      }
+    }
+    if (!matchedRole) continue;
+    trackedRanks.push(robloxRole);
+  }
+
+  // Persist recovered mappings so the Orbit settings page and future syncs agree.
+  for (const [roleId, discoveredIds] of newlyMappedByRole) {
+    const role = roles.find((item) => item.id === roleId);
+    if (!role) continue;
+    const existingIds = new Set((role.groupRoles ?? []).map((id) => id.toString()));
+    const additions = discoveredIds.filter((id) => !existingIds.has(id.toString()));
+    if (!additions.length) continue;
+    await prisma.role.update({
+      where: { id: roleId },
+      data: { groupRoles: { push: additions } },
+    });
+  }
 
   if (trackedRanks.length === 0) {
-    throw new Error('Mapped Roblox ranks could not be found on this group.');
+    const eligibleRanks = robloxRoles
+      .filter((role) => {
+        const rank = Number(role.rank);
+        const name = normalizeRankName(role.name);
+        return rank > 0 && (rank >= minimumStaffRank ||
+          ['developmentteam', 'developer', 'development', 'groupholder', 'storedirector', 'vicedirector', 'executiveleadership'].includes(name));
+      })
+      .map((role) => String(role.name))
+      .slice(0, 20);
+    throw new Error(
+      'No eligible Roblox ranks matched an Orbit role. Create Orbit roles with names matching the Roblox group ranks, or map them manually. Eligible group ranks: ' +
+      (eligibleRanks.join(', ') || 'none'),
+    );
   }
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
