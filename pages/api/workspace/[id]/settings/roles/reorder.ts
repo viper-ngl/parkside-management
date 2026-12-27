@@ -88,18 +88,14 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     }
   }
 
-  await prisma.$transaction(
-    roles.map((role) =>
-      prisma.role.update({
-        where: {
-          id: role.id,
-        },
-        data: {
-          position: role.position,
-        },
-      }),
-    ),
-  );
+  // Neon HTTP mode does not support Prisma transactions. Apply the
+  // validated position updates sequentially instead.
+  for (const role of roles) {
+    await prisma.role.update({
+      where: { id: role.id },
+      data: { position: role.position },
+    });
+  }
 
   const roleCacheKey = `workspace:${workspaceId}:roles`;
 
