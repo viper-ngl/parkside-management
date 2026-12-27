@@ -139,7 +139,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     if (deleted.count === 0) {
       throw new Error('Role not found in workspace');
     }
-  });
+  })();
 
   invalidateWorkspacePermissions(workspaceId);
 
