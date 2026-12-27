@@ -35,7 +35,7 @@ export default function AuthProvider({
       checkedRef.current = false;
       lastCheckRef.current = 0;
       setLogin({
-        userId: 1,
+        userId: 0,
         username: '',
         displayname: '',
         thumbnail: '',
