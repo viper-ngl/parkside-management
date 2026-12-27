@@ -151,8 +151,8 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
   const usernameFromRoblox = await getUsername(targetUserId);
 
-  const user = await prisma.$transaction(async (tx) => {
-    const updatedUser = await tx.user.upsert({
+  const user = await (async () => {
+    const updatedUser = await prisma.user.upsert({
       where: {
         userid: targetUserId,
       },
@@ -175,7 +175,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       },
     });
 
-    await tx.roleMember.upsert({
+    await prisma.roleMember.upsert({
       where: {
         roleId_userId: {
           roleId: role.id,
@@ -192,7 +192,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       },
     });
 
-    await tx.workspaceMember.upsert({
+    await prisma.workspaceMember.upsert({
       where: {
         workspaceGroupId_userId: {
           workspaceGroupId,
