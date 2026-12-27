@@ -40,6 +40,7 @@ async function findWorkspaceUser(discordId: unknown, username: unknown) {
   return user?.userid ?? null;
 }
 
+// Receives idempotent session upserts from the primary Parkside Discord bot.
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
