@@ -626,6 +626,7 @@ const Home: pageWithLayout<pageProps> = (props) => {
   const [sessionToEdit, setSessionToEdit] = useState<any>(null);
   const [showHistory, setShowHistory] = useState(false);
   const hasInitialLoadRef = useRef(false);
+  const sessionsRequestRef = useRef(0);
   const router = useRouter();
   const workspaceIdForColors = Array.isArray(router.query.id)
     ? router.query.id[0]
@@ -694,7 +695,8 @@ const Home: pageWithLayout<pageProps> = (props) => {
     }
   };
 
-  const loadSessionsForDate = async (date: Date, includeHistory = showHistory) => {
+  const loadSessionsForDate = useCallback(async (date: Date, includeHistory = showHistory) => {
+    const requestId = ++sessionsRequestRef.current;
     setLoading(true);
     try {
       const startOfDay = new Date(date);
