@@ -21,7 +21,7 @@ const ROBLOX_THUMBNAILS = {
   fullbody: 'avatar',
 } as const;
 
-const isValidRobloxUserId = (id: string) => /^\\d{1,20}$/.test(id) && !/^0+$/.test(id);
+const isValidRobloxUserId = (id: string) => /^\d{1,20}$/.test(id) && !/^0+$/.test(id);
 
 const VALID_SIZES = new Set([
   '48x48',
