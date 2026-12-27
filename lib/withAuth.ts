@@ -137,9 +137,9 @@ export function withAuth(
         });
       }
 
-      return handler(authReq, res);
+      return await handler(authReq, res);
     } catch (error) {
-      console.error('Authentication error:', error);
+      console.error('Authenticated API request failed:', { path: req.url, error });
 
       return res.status(500).json({
         success: false,
