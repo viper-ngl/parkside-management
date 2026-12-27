@@ -21,7 +21,16 @@ function asDiscordId(value: unknown) {
   return /^\d{15,25}$/.test(id) ? BigInt(id) : null;
 }
 
-async function findWorkspaceUser(discordId: unknown, username: unknown) {
+async function findWorkspaceUser(discordId: unknown, username: unknown, robloxUserId?: unknown) {
+  const directRobloxId = String(robloxUserId ?? '').trim();
+  if (/^\\d{1,20}$/.test(directRobloxId)) {
+    const directUser = await prisma.user.findUnique({
+      where: { userid: BigInt(directRobloxId) },
+      select: { userid: true },
+    });
+    if (directUser?.userid) return directUser.userid;
+  }
+
   const id = asDiscordId(discordId);
   if (id) {
     const linked = await prisma.discordUser.findUnique({
@@ -111,8 +120,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const hostUserId = await findWorkspaceUser(body.host_discord_id, hostName);
-    const cohostUserId = await findWorkspaceUser(body.cohost_discord_id, cohostName);
+    // Keep the Orbit session type's Roblox experience current even when the
+    // type was created before the Discord bot began sending game IDs.
+    await prisma.sessionType.update({
+      where: { id: sessionType.id },
+      data: { gameId: BigInt(gameId) },
+    });
+
+    const hostUserId = await findWorkspaceUser(body.host_discord_id, hostName, body.host_roblox_id);
+    const cohostUserId = await findWorkspaceUser(body.cohost_discord_id, cohostName, body.cohost_roblox_id);
     const sessionId = externalSessionUuid(workspaceGroupId, externalId);
     const startDate = new Date(startsAt * 1000);
     const endDate = new Date(endsAt * 1000);
