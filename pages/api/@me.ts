@@ -56,7 +56,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     });
   }
 
-  const userId = req.auth.session?.userId!;
+  const userId = req.auth.userId;
 
   const response = await cache.swr<Data>(
     `user:${userId}:profile`,
