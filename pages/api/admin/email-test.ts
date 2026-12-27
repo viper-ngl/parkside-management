@@ -1,6 +1,5 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
-import prisma from '@/utils/database';
 import { getEmailConfig, isEmailConfigured, sendEmail } from '@/utils/email';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import type { NextApiResponse } from 'next';
@@ -18,10 +17,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     return res.status(401).json({ success: false, error: 'Not authenticated' });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { userid: BigInt(req.auth.userId) },
-    select: { isOwner: true, email: true, emailVerified: true },
-  });
+  // withAuth already loads the user with the session. Reuse it to avoid
+  // an extra database request for the same authorization and email details.
+  const user = req.auth.session?.user;
 
   if (!user?.isOwner) {
     return res.status(403).json({ success: false, error: 'Owner privileges required' });
