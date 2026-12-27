@@ -23,7 +23,7 @@ export default withAuth(async function handler(
 
   const rawWorkspaceId = req.query.id;
   const workspaceGroupId =
-    typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+    typeof rawWorkspaceId === 'string' && /^[1-9]\d*$/.test(rawWorkspaceId)
       ? Number(rawWorkspaceId)
       : NaN;
   if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0) {
@@ -50,7 +50,7 @@ export default withAuth(async function handler(
   if (!member) return res.status(404).json({ success: false, error: 'Member not found' });
 
   await cache.set(
-    `member:${workspaceGroupId}:${userid}`,
+    `member:${workspaceGroupId}:${userId.toString()}`,
     {
       success: true,
       member: {
