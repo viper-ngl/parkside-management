@@ -58,13 +58,27 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       },
     });
 
+    let lineManagerSyncWarning: string | undefined;
     if (nextLeadId != null) {
-      await syncLineManagersFromDepartmentLeads(workspaceGroupId, {
-        departmentIds: [departmentId as string],
-      });
+      try {
+        await syncLineManagersFromDepartmentLeads(workspaceGroupId, {
+          departmentIds: [departmentId as string],
+        });
+      } catch (syncError) {
+        // Saving department details must not be reported as failed merely
+        // because the optional line-manager propagation encountered an error.
+        console.error('[Department Update] Line-manager synchronization failed:', {
+          workspaceGroupId,
+          departmentId,
+          error: syncError,
+        });
+        lineManagerSyncWarning =
+          'Department saved, but line-manager assignments could not be refreshed. Retry the department lead sync later.';
+      }
     }
 
     res.status(200).json({
+      ...(lineManagerSyncWarning ? { warning: lineManagerSyncWarning } : {}),
       department: {
         ...department,
         leadUserId: department.leadUserId ? Number(department.leadUserId) : null,
