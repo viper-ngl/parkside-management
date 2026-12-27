@@ -21,6 +21,11 @@ type User = {
     discordUserId: string;
     username: string;
     avatar: string | null;
+    bloxlinkRobloxId?: string | null;
+    bloxlinkRobloxUsername?: string | null;
+    bloxlinkGroupRole?: string | null;
+    bloxlinkGroupRank?: number;
+    bloxlinkStatus?: string;
   } | null;
 
   googleUser?: {
