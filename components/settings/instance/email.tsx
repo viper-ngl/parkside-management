@@ -41,6 +41,22 @@ type EmailConfigResponse = {
   error?: string;
 };
 
+async function readApiJson<T>(response: Response, endpoint: string): Promise<T> {
+  const contentType = response.headers.get('content-type') || '';
+  const body = await response.text();
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const detail = body.trim().startsWith('<!DOCTYPE') || body.trim().startsWith('<html')
+      ? 'The server returned an HTML page instead of API JSON. The API route may be missing or the request may have been redirected.'
+      : 'The server returned an unexpected response format.';
+    throw new Error(`${endpoint} returned HTTP ${response.status}. ${detail}`);
+  }
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new Error(`${endpoint} returned invalid JSON (HTTP ${response.status}).`);
+  }
+}
+
 const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
   ({ triggerToast = toast, onDirtyChange, onLockedChange }, ref) => {
     const [loading, setLoading] = useState(true);
@@ -147,7 +163,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       setLoading(true);
       try {
         const response = await fetch('/api/admin/email-config');
-        const data = (await response.json()) as EmailConfigResponse;
+        const data = await readApiJson<EmailConfigResponse>(response, '/api/admin/email-config');
         if (!response.ok) throw new Error(data.error || 'Failed to load email settings');
         console.log(data);
         applyConfig(data);
@@ -193,7 +209,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
                 },
           ),
         });
-        const data = await response.json();
+        const data = await readApiJson<{ error?: string }>(response, '/api/admin/email-config');
         if (!response.ok) throw new Error(data.error || 'Failed to save');
         triggerToast.success('Email settings saved');
         await load();
@@ -246,7 +262,7 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ to: testTo.trim() || undefined }),
         });
-        const data = await response.json();
+        const data = await readApiJson<{ error?: string; provider?: string }>(response, '/api/admin/email-test');
         if (!response.ok) throw new Error(data.error || 'Test failed');
         triggerToast.success(`Test email sent via ${data.provider}`);
       } catch (error) {
