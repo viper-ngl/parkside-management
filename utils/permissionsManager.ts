@@ -1032,7 +1032,10 @@ export async function checkGroupRoles(groupID: number) {
   }
 }
 
-export async function syncGroupMembers(groupID: number, minimumStaffRank = STAFF_MIN_RANK): Promise<{
+export async function syncGroupMembers(
+  groupID: number,
+  minimumStaffRank = STAFF_MIN_RANK,
+): Promise<{
   added: number;
   updated: number;
   checked: number;
@@ -1087,22 +1090,19 @@ export async function syncGroupMembers(groupID: number, minimumStaffRank = STAFF
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
   const normalizeDepartmentName = (value: string) =>
-    String(value || '').trim().toLocaleLowerCase('en-US').replace(/s$/, '');
+    String(value || '')
+      .trim()
+      .toLocaleLowerCase('en-US')
+      .replace(/s$/, '');
   const rankNameByRobloxId = new Map(
-    trackedRanks.map((role) => [
-      Number(role.id),
-      normalizeDepartmentName(role.name),
-    ]),
+    trackedRanks.map((role) => [Number(role.id), normalizeDepartmentName(role.name)]),
   );
   const departments = await prisma.department.findMany({
     where: { workspaceGroupId: groupID },
     select: { id: true, name: true },
   });
   const departmentByName = new Map(
-    departments.map((department) => [
-      normalizeDepartmentName(department.name),
-      department,
-    ]),
+    departments.map((department) => [normalizeDepartmentName(department.name), department]),
   );
   let departmentMembershipsAdded = 0;
   const bannedIds = new Set(

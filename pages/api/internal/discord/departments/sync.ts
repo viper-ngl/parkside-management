@@ -24,9 +24,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Import qualified Roblox group members directly. This does not require Discord membership,
     // Bloxlink linking, or a user sign-in; Orbit role-to-rank mappings determine the assigned role.
     const requestedStaffRank = Number(req.body?.staffMinRank);
-    const minimumStaffRank = Number.isInteger(requestedStaffRank) && requestedStaffRank >= 1 && requestedStaffRank <= 255
-      ? requestedStaffRank
-      : undefined;
+    const minimumStaffRank =
+      Number.isInteger(requestedStaffRank) && requestedStaffRank >= 1 && requestedStaffRank <= 255
+        ? requestedStaffRank
+        : undefined;
     const groupResult = await syncGroupMembers(workspaceGroupId, minimumStaffRank);
     // Keep the existing Discord-role-to-department mapping as a separate supplemental sync.
     const departmentResult = await syncDiscordDepartmentMembers(workspaceGroupId);
