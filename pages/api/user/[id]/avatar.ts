@@ -24,20 +24,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).end('Method not allowed');
   }
 
-  const id = req.query.id;
-  if (typeof id !== 'string' || !/^\d{1,20}$/.test(id) || Number(id) <= 0) {
+  const rawId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
+  if (typeof rawId !== 'string' || !/^\d{1,20}$/.test(rawId) || /^0+$/.test(rawId)) {
     return res.status(400).end('Invalid userId');
   }
+  const id = rawId;
 
-  const requested = req.query.res;
-  const size =
-    typeof requested === 'string' && /^\d{1,4}$/.test(requested)
-      ? `${requested}x${requested}`
-      : '180x180';
-
-  if (!ALLOWED_SIZES.has(size)) {
-    return res.status(400).end('Invalid avatar resolution');
-  }
+  const requested = typeof req.query.res === 'string' ? req.query.res.trim() : '';
+  const sizeMatch = requested.match(/^(\d{1,4})(?:x\1)?$/);
+  const candidateSize = sizeMatch ? `${sizeMatch[1]}x${sizeMatch[1]}` : '180x180';
+  const size = ALLOWED_SIZES.has(candidateSize) ? candidateSize : '180x180';
 
   try {
     const endpoint = new URL('https://thumbnails.roblox.com/v1/users/avatar-headshot');
