@@ -44,13 +44,13 @@ const Home: pageWithLayout = () => {
   const workspaceLabel = workspace.customName || workspace.groupName;
 
   useEffect(() => {
-    if (workspace?.groupId && workspace.settings && Array.isArray(workspace.settings.widgets)) {
+    if (workspace?.groupId && workspace.groupName && workspace.settings && Array.isArray(workspace.settings.widgets)) {
       setReady(true);
     }
   }, [workspace]);
 
   useEffect(() => {
-    if (workspace?.groupId && login?.userId) {
+    if (workspace?.groupId && workspace.groupName && login?.userId) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       fetch(`/api/workspace/${workspace.groupId}/timezone`, {
         method: 'POST',
@@ -61,7 +61,7 @@ const Home: pageWithLayout = () => {
   }, [workspace?.groupId, login?.userId]);
 
   useEffect(() => {
-    if (!workspace?.groupId || !login?.userId) return;
+    if (!workspace?.groupId || !workspace.groupName || !login?.userId) return;
     fetch(`/api/workspace/${workspace.groupId}/member`)
       .then((r) => r.json())
       .then((data) => {
@@ -71,7 +71,7 @@ const Home: pageWithLayout = () => {
   }, [workspace?.groupId, login?.userId]);
 
   useEffect(() => {
-    if (!workspace?.groupId) return;
+    if (!workspace?.groupId || !workspace.groupName) return;
     fetch(`/api/workspace/${workspace.groupId}/settings/general/banner`)
       .then((r) => r.json())
       .then((data) => {
