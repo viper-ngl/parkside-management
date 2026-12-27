@@ -104,9 +104,9 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     },
   });
 
-  await prisma.$transaction(async (tx) => {
+  await (async () => {
     for (const member of members) {
-      await tx.user.update({
+      await prisma.user.update({
         where: {
           userid: member.userid,
         },
@@ -122,15 +122,15 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
         },
       });
       // keep RoleMember rows consistent for the affected workspace users
-      await tx.roleMember.deleteMany({ where: { userId: member.userid, roleId } });
-      await tx.roleMember.upsert({
+      await prisma.roleMember.deleteMany({ where: { userId: member.userid, roleId } });
+      await prisma.roleMember.upsert({
         where: { roleId_userId: { roleId: fallbackRole.id, userId: member.userid } },
         update: {},
         create: { roleId: fallbackRole.id, userId: member.userid, manuallyAdded: false },
       });
     }
 
-    const deleted = await tx.role.deleteMany({
+    const deleted = await prisma.role.deleteMany({
       where: {
         id: roleId,
         workspaceGroupId: workspaceId,
