@@ -410,8 +410,8 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
     try {
       await axios.post(`/api/workspace/${workspace.groupId}/settings/roles/${id}/update`, payload);
       toast.success('Role saved!');
-    } catch (e) {
-      toast.error('Failed to save role.');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || e?.message || 'Failed to save role.');
     }
   };
 
