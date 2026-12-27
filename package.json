@@ -15,7 +15,8 @@
     "prebuild": "prisma generate",
     "db:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
-    "db:validate": "prisma validate"
+    "db:validate": "prisma validate",
+    "db:verify": "prisma validate && prisma migrate status"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
