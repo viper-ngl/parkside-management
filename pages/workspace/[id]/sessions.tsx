@@ -695,39 +695,42 @@ const Home: pageWithLayout<pageProps> = (props) => {
     }
   };
 
-  const loadSessionsForDate = useCallback(async (date: Date, includeHistory = showHistory) => {
-    const requestId = ++sessionsRequestRef.current;
-    setLoading(true);
-    try {
-      const startOfDay = new Date(date);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(date);
-      endOfDay.setHours(23, 59, 59, 999);
-      const startISO = startOfDay.toISOString();
-      const endISO = endOfDay.toISOString();
-      const endpoint = includeHistory ? 'all' : 'upcoming';
-      const response = await axios.get(
-        `/api/workspace/${router.query.id}/sessions/${endpoint}?startDate=${startISO}&endDate=${endISO}`,
-      );
-      const sessions = Array.isArray(response.data) ? response.data : [];
-      if (requestId !== sessionsRequestRef.current) return null;
-      setAllSessions((prevSessions) => {
-        const otherDateSessions = prevSessions.filter(
-          (s: any) => new Date(s.date).toDateString() !== date.toDateString(),
+  const loadSessionsForDate = useCallback(
+    async (date: Date, includeHistory = showHistory) => {
+      const requestId = ++sessionsRequestRef.current;
+      setLoading(true);
+      try {
+        const startOfDay = new Date(date);
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(date);
+        endOfDay.setHours(23, 59, 59, 999);
+        const startISO = startOfDay.toISOString();
+        const endISO = endOfDay.toISOString();
+        const endpoint = includeHistory ? 'all' : 'upcoming';
+        const response = await axios.get(
+          `/api/workspace/${router.query.id}/sessions/${endpoint}?startDate=${startISO}&endDate=${endISO}`,
         );
-        return [...otherDateSessions, ...sessions];
-      });
+        const sessions = Array.isArray(response.data) ? response.data : [];
+        if (requestId !== sessionsRequestRef.current) return null;
+        setAllSessions((prevSessions) => {
+          const otherDateSessions = prevSessions.filter(
+            (s: any) => new Date(s.date).toDateString() !== date.toDateString(),
+          );
+          return [...otherDateSessions, ...sessions];
+        });
 
-      return sessions;
-    } catch (error) {
-      if (requestId === sessionsRequestRef.current) {
-        console.error('Failed to load sessions:', error);
+        return sessions;
+      } catch (error) {
+        if (requestId === sessionsRequestRef.current) {
+          console.error('Failed to load sessions:', error);
+        }
+        return null;
+      } finally {
+        if (requestId === sessionsRequestRef.current) setLoading(false);
       }
-      return null;
-    } finally {
-      if (requestId === sessionsRequestRef.current) setLoading(false);
-    }
-  }, [router.query.id, showHistory]);
+    },
+    [router.query.id, showHistory],
+  );
 
   useEffect(() => {
     const today = new Date().toDateString();
