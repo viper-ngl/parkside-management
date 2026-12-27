@@ -17,6 +17,7 @@ import { sendRankChangedEmail } from './emailEvents';
 import { getSessionByToken } from './session';
 import { getThumbnail } from './userinfoEngine';
 
+const STAFF_MIN_RANK = Math.max(1, Number(process.env.STAFF_MIN_RANK || 170));
 const permissionsCache = new Map<string, { data: any; timestamp: number; generation: number }>();
 const permissionGenerations = new Map<number, number>();
 const PERMISSIONS_CACHE_DURATION = 120000;
@@ -1061,9 +1062,14 @@ export async function syncGroupMembers(groupID: number): Promise<{
   }
 
   const robloxRoles = await noblox.getRoles(groupID);
-  const trackedRanks = robloxRoles.filter(
-    (role) => role.rank !== 0 && mappedRoleIds.has(Number(role.id)),
-  );
+  const trackedRanks = robloxRoles.filter((role) => {
+    if (role.rank === 0 || !mappedRoleIds.has(Number(role.id))) return false;
+    const normalizedName = String(role.name || '').trim().toLowerCase();
+    const isDevelopmentTeam = ['development team', 'developer', 'development'].includes(normalizedName);
+    const isExecutiveLeadership = Number(role.rank) >= 230 ||
+      ['group holder', 'store director', 'vice director', 'executive leadership'].includes(normalizedName);
+    return Number(role.rank) >= STAFF_MIN_RANK || isDevelopmentTeam || isExecutiveLeadership;
+  });
 
   if (trackedRanks.length === 0) {
     throw new Error('Mapped Roblox ranks could not be found on this group.');
