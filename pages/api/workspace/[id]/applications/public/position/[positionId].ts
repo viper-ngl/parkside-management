@@ -1,3 +1,4 @@
+import { withHandler } from '@/lib/security';
 import {
   authenticatePublicApplicationApi,
   rateLimitPublic,
@@ -6,7 +7,7 @@ import {
 import prisma from '@/utils/database';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   const workspaceGroupId = parseInt(req.query.id as string);
@@ -23,3 +24,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!position) return res.status(404).json({ success: false, error: 'Position not found' });
   return res.status(200).json({ success: true, position: serializeBigInts(position) });
 }
+
+export default withHandler(handler);
