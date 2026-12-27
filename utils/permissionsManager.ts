@@ -1064,10 +1064,17 @@ export async function syncGroupMembers(groupID: number): Promise<{
   const robloxRoles = await noblox.getRoles(groupID);
   const trackedRanks = robloxRoles.filter((role) => {
     if (role.rank === 0 || !mappedRoleIds.has(Number(role.id))) return false;
-    const normalizedName = String(role.name || '').trim().toLowerCase();
-    const isDevelopmentTeam = ['development team', 'developer', 'development'].includes(normalizedName);
-    const isExecutiveLeadership = Number(role.rank) >= 230 ||
-      ['group holder', 'store director', 'vice director', 'executive leadership'].includes(normalizedName);
+    const normalizedName = String(role.name || '')
+      .trim()
+      .toLowerCase();
+    const isDevelopmentTeam = ['development team', 'developer', 'development'].includes(
+      normalizedName,
+    );
+    const isExecutiveLeadership =
+      Number(role.rank) >= 230 ||
+      ['group holder', 'store director', 'vice director', 'executive leadership'].includes(
+        normalizedName,
+      );
     return Number(role.rank) >= STAFF_MIN_RANK || isDevelopmentTeam || isExecutiveLeadership;
   });
 
