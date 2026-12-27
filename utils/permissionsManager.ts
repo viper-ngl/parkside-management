@@ -1128,14 +1128,25 @@ export async function syncGroupMembers(
       .filter((role) => {
         const rank = Number(role.rank);
         const name = normalizeRankName(role.name);
-        return rank > 0 && (rank >= minimumStaffRank ||
-          ['developmentteam', 'developer', 'development', 'groupholder', 'storedirector', 'vicedirector', 'executiveleadership'].includes(name));
+        return (
+          rank > 0 &&
+          (rank >= minimumStaffRank ||
+            [
+              'developmentteam',
+              'developer',
+              'development',
+              'groupholder',
+              'storedirector',
+              'vicedirector',
+              'executiveleadership',
+            ].includes(name))
+        );
       })
       .map((role) => String(role.name))
       .slice(0, 20);
     throw new Error(
       'No eligible Roblox ranks matched an Orbit role. Create Orbit roles with names matching the Roblox group ranks, or map them manually. Eligible group ranks: ' +
-      (eligibleRanks.join(', ') || 'none'),
+        (eligibleRanks.join(', ') || 'none'),
     );
   }
 
