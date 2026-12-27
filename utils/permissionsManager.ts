@@ -1032,13 +1032,16 @@ export async function checkGroupRoles(groupID: number) {
   }
 }
 
-export async function syncGroupMembers(groupID: number): Promise<{
+export async function syncGroupMembers(groupID: number, minimumStaffRank = STAFF_MIN_RANK): Promise<{
   added: number;
   updated: number;
   checked: number;
 }> {
   if (!Number.isSafeInteger(groupID) || groupID <= 0) {
     throw new Error(`Invalid groupID: ${groupID}`);
+  }
+  if (!Number.isInteger(minimumStaffRank) || minimumStaffRank < 1 || minimumStaffRank > 255) {
+    throw new Error('Invalid minimum staff rank.');
   }
 
   const roles = await prisma.role.findMany({
@@ -1075,7 +1078,7 @@ export async function syncGroupMembers(groupID: number): Promise<{
       ['group holder', 'store director', 'vice director', 'executive leadership'].includes(
         normalizedName,
       );
-    return Number(role.rank) >= STAFF_MIN_RANK || isDevelopmentTeam || isExecutiveLeadership;
+    return Number(role.rank) >= minimumStaffRank || isDevelopmentTeam || isExecutiveLeadership;
   });
 
   if (trackedRanks.length === 0) {
