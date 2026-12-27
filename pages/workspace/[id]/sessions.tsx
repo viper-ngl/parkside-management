@@ -379,7 +379,7 @@ const WeeklyCalendar: React.FC<{
       setSelectedDate(newWeekDates[0]);
       onSelectedDateChange?.(newWeekDates[0]);
     }
-  }, [currentWeek, selectedDate]);
+  }, [currentWeek]);
 
   return (
     <div className='bg-white dark:bg-zinc-800 rounded-xl shadow-sm overflow-hidden'>
