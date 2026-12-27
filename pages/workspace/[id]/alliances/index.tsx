@@ -127,14 +127,10 @@ const Allies: pageWithLayout<pageProps> = (props) => {
   const form = useForm<Form>();
   const { register, handleSubmit, setError, watch } = form;
 
-  const toggleRole = async (role: string) => {
-    const roles = selectedRoles;
-    if (roles.includes(role)) {
-      roles.splice(roles.indexOf(role), 1);
-    } else {
-      roles.push(role);
-    }
-    setSelectedRoles(roles);
+  const toggleRole = (role: string) => {
+    setSelectedRoles((current) =>
+      current.includes(role) ? current.filter((item) => item !== role) : [...current, role],
+    );
   };
 
   const [reps, setReps] = useState<string[]>([]);
@@ -153,6 +149,7 @@ const Allies: pageWithLayout<pageProps> = (props) => {
 
   const openCreateModal = () => {
     setRepSearch('');
+    setReps([]);
     setIsOpen(true);
   };
 
@@ -195,9 +192,20 @@ const Allies: pageWithLayout<pageProps> = (props) => {
   }, [repSearch, id]);
 
   const onSubmit: SubmitHandler<Form> = async ({ group, notes }) => {
+    if (reps.length === 0) {
+      toast.error('Select at least one representative.');
+      return;
+    }
+
+    const groupId = Number(group);
+    if (!Number.isSafeInteger(groupId) || groupId <= 0) {
+      toast.error('Enter a valid Roblox group ID.');
+      return;
+    }
+
     const axiosPromise = axios
       .post(`/api/workspace/${id}/allies/new`, {
-        groupId: group,
+        groupId,
         notes: notes,
         reps: reps,
       })
