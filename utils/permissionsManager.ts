@@ -705,10 +705,12 @@ export async function checkGroupRoles(groupID: number) {
       },
     });
 
-    await prisma.$transaction(async (tx) => {
+    // Neon HTTP mode does not support Prisma transactions; perform the
+    // role refresh as ordered individual writes.
+    await (async () => {
       for (const role of existingRoles) {
         for (const member of role.members) {
-          await tx.user.update({
+          await prisma.user.update({
             where: {
               userid: member.userid,
             },
@@ -722,14 +724,14 @@ export async function checkGroupRoles(groupID: number) {
           });
         }
 
-        await tx.roleMember.deleteMany({
+        await prisma.roleMember.deleteMany({
           where: {
             roleId: role.id,
           },
         });
       }
 
-      await tx.role.deleteMany({
+      await prisma.role.deleteMany({
         where: {
           workspaceGroupId: groupID,
           isOwnerRole: false,
@@ -740,7 +742,7 @@ export async function checkGroupRoles(groupID: number) {
         .filter((role) => role.name !== 'Guest')
         .sort((a, b) => a.rank - b.rank)
         .entries()) {
-        await tx.role.create({
+        await prisma.role.create({
           data: {
             workspaceGroupId: groupID,
             name: groupRole.name,
