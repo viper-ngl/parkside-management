@@ -66,9 +66,8 @@ export async function fetchAvatar(
 
   const cached = await cache.get<string>(key);
 
-  if (cached && cached !== 'null') {
-    return cached;
-  }
+  if (cached === 'null') return null;
+  if (cached) return cached;
 
   try {
     const endpoint = ROBLOX_THUMBNAILS[type];
