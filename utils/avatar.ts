@@ -21,6 +21,8 @@ const ROBLOX_THUMBNAILS = {
   fullbody: 'avatar',
 } as const;
 
+const isValidRobloxUserId = (id: string) => /^\\d{1,20}$/.test(id) && !/^0+$/.test(id);
+
 const VALID_SIZES = new Set([
   '48x48',
   '50x50',
@@ -81,6 +83,7 @@ export async function fetchAvatar(
     );
 
     if (!response.ok) {
+      await cache.set(key, 'null', 30);
       return null;
     }
 
@@ -124,7 +127,9 @@ export async function fetchAvatars(
 
     const cached = await cache.get<string>(key);
 
-    if (cached && cached !== 'null') {
+    if (cached === 'null') {
+      result[id] = null;
+    } else if (cached) {
       result[id] = cached;
     } else {
       missing.push(id);
@@ -134,6 +139,8 @@ export async function fetchAvatars(
   if (!missing.length) {
     return result;
   }
+
+  for (const id of missing) result[id] = null;
 
   const endpoint = ROBLOX_THUMBNAILS[type];
 
