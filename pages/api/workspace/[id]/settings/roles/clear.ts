@@ -121,7 +121,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
         where: { workspaceGroupId: workspaceId },
         orderBy: { position: 'asc' },
       });
-    });
+    })();
 
     invalidateWorkspacePermissions(workspaceId);
     await cache.del(`workspace:${workspaceId}:roles`);
