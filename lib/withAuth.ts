@@ -143,7 +143,7 @@ export function withAuth(
 
       return res.status(500).json({
         success: false,
-        error: 'Authentication failed',
+        error: 'Request failed',
       });
     }
   };
