@@ -1,8 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  // Keep this test deployment isolated from the production Worker.
-  "name": "parkside-management-test",
+  "name": "parkside-management",
   "compatibility_date": "2026-12-23",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -12,7 +11,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "parkside-management-test",
+      "service": "parkside-management",
     },
   ],
   "images": {
