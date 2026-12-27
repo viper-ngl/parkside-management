@@ -10,6 +10,22 @@ import { toast } from 'react-hot-toast';
 
 import { ServiceCard } from './ServiceCard';
 
+async function readApiJson<T>(response: Response, endpoint: string): Promise<T> {
+  const contentType = response.headers.get('content-type') || '';
+  const body = await response.text();
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const detail = body.trim().startsWith('<!DOCTYPE') || body.trim().startsWith('<html')
+      ? 'The server returned an HTML page instead of API JSON. Check the API route, authentication redirect, and deployment.'
+      : 'The server returned an unexpected response format.';
+    throw new Error(`${endpoint} returned HTTP ${response.status}. ${detail}`);
+  }
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new Error(`${endpoint} returned invalid JSON (HTTP ${response.status}).`);
+  }
+}
+
 interface ExternalServicesProps {
   triggerToast?: typeof toast;
   title?: string;
@@ -44,7 +60,7 @@ const ExternalServicesImpl: FC<ExternalServicesProps> = ({
     try {
       const extRes = await fetch(`/api/workspace/${workspaceId}/settings/external`);
       if (extRes.ok) {
-        const data = await extRes.json();
+        const data = await readApiJson<{ rankingProvider?: string; rankingWorkspaceId?: string; hasRankingToken?: boolean; rankingMaxRank?: number | null }>(extRes, `/api/workspace/${workspaceId}/settings/external`);
         setRankingProvider(data.rankingProvider || '');
         setRankingWorkspaceId(data.rankingWorkspaceId || '');
         setHasRankingToken(!!data.hasRankingToken);
@@ -99,7 +115,7 @@ const ExternalServicesImpl: FC<ExternalServicesProps> = ({
           ...(token ? { rankingToken: token } : {}),
         }),
       });
-      const data = await r.json();
+      const data = await readApiJson<{ error?: string; message?: string }>(r, `/api/workspace/${workspaceId}/settings/external/test`);
       if (!r.ok) throw new Error(data.error || 'Test failed');
       triggerToast.success(data.message || 'Key works');
     } catch (e: unknown) {
@@ -190,7 +206,7 @@ const ExternalServicesImpl: FC<ExternalServicesProps> = ({
         body: JSON.stringify(body),
       });
       if (!response.ok) {
-        const err = await response.json();
+        const err = await readApiJson<{ message?: string }>(response, `/api/workspace/${workspaceId}/settings/external`);
         throw new Error(err.message || 'Failed to save');
       }
       triggerToast.success('External services saved');
