@@ -87,12 +87,13 @@ export function withAuth(
   handler: (req: AuthenticatedRequest, res: NextApiResponse) => any,
 ): NextApiHandler {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    if (!verifyWorkspace(req))
-      return res.status(400).send({
-        success: false,
-        error: 'Not valid workspace',
-      });
     try {
+      if (!verifyWorkspace(req))
+        return res.status(400).send({
+          success: false,
+          error: 'Not valid workspace',
+        });
+
       const cookies = cookie.parse(req.headers.cookie || '');
 
       if (!cookies.session_token) {
