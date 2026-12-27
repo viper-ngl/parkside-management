@@ -194,8 +194,8 @@ async function createBan(
     },
   });
 
-  const ban = await prisma.$transaction(async (tx) => {
-    const savedBan = await tx.workspaceBan.upsert({
+  const ban = await (async () => {
+    const savedBan = await prisma.workspaceBan.upsert({
       where: {
         workspaceGroupId_userId: {
           workspaceGroupId,
@@ -214,7 +214,7 @@ async function createBan(
       },
     });
 
-    const roles = await tx.role.findMany({
+    const roles = await prisma.role.findMany({
       where: {
         workspaceGroupId,
         members: { some: { userid: BigInt(targetId) } },
@@ -223,7 +223,7 @@ async function createBan(
     });
 
     if (roles.length > 0) {
-      await tx.user.update({
+      await prisma.user.update({
         where: { userid: BigInt(targetId) },
         data: {
           roles: {
@@ -232,7 +232,7 @@ async function createBan(
         },
       });
 
-      await tx.roleMember.deleteMany({
+      await prisma.roleMember.deleteMany({
         where: {
           userId: BigInt(targetId),
           roleId: { in: roles.map((role) => role.id) },
@@ -240,14 +240,14 @@ async function createBan(
       });
     }
 
-    await tx.departmentMember.deleteMany({
+    await prisma.departmentMember.deleteMany({
       where: {
         workspaceGroupId,
         userId: BigInt(targetId),
       },
     });
 
-    await tx.workspaceMember.deleteMany({
+    await prisma.workspaceMember.deleteMany({
       where: {
         workspaceGroupId,
         userId: BigInt(targetId),
