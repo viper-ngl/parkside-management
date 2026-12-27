@@ -6,7 +6,11 @@ function apiUrl(path: string): string {
   return base + '/api' + (path.startsWith('/') ? path : '/' + path);
 }
 
-export async function backendRequest<T>(path: string, method: 'GET' | 'PUT' | 'DELETE', body?: unknown): Promise<T> {
+export async function backendRequest<T>(
+  path: string,
+  method: 'GET' | 'PUT' | 'DELETE',
+  body?: unknown,
+): Promise<T> {
   const secret = process.env.BOT_SECRET;
   if (!secret) throw new Error('Parkside backend authentication is not configured.');
 
@@ -22,7 +26,7 @@ export async function backendRequest<T>(path: string, method: 'GET' | 'PUT' | 'D
     cache: 'no-store',
   });
 
-  const data = await response.json().catch(() => ({})) as T & { error?: string };
+  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) {
     const error = new Error(data?.error || `Parkside backend returned HTTP ${response.status}`);
     (error as Error & { status?: number }).status = response.status;

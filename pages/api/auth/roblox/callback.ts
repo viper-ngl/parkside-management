@@ -1,11 +1,11 @@
 import { setSessionCookie } from '@/utils/authCookies';
+import { getClientIp } from '@/utils/clientIp';
 import prisma from '@/utils/database';
 import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { createSession } from '@/utils/session';
 import axios from 'axios';
-import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 interface RobloxTokenResponse {

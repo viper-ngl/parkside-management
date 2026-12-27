@@ -1,7 +1,7 @@
-import { getClientIp } from '@/utils/clientIp';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { setSessionCookie } from '@/utils/authCookies';
+import { getClientIp } from '@/utils/clientIp';
 import prisma from '@/utils/database';
 import { adoptVerifiedEmail } from '@/utils/emailEvents';
 import { consumeOAuthState } from '@/utils/oauth';

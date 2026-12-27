@@ -40,8 +40,7 @@ const Home: pageWithLayout = () => {
     [workspace.settings.widgets],
   );
 
-  const routeWorkspaceId =
-    typeof router.query.id === 'string' ? Number(router.query.id) : 0;
+  const routeWorkspaceId = typeof router.query.id === 'string' ? Number(router.query.id) : 0;
   const isWorkspaceReady =
     Number.isSafeInteger(routeWorkspaceId) &&
     routeWorkspaceId > 0 &&

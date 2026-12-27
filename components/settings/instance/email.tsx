@@ -343,7 +343,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
               </p>
             ) : null}
             <p className='mt-1.5 text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500'>
-              Use a Resend API key with sending access. The sender domain must be verified in Resend.
+              Use a Resend API key with sending access. The sender domain must be verified in
+              Resend.
             </p>
           </div>
         ) : null}

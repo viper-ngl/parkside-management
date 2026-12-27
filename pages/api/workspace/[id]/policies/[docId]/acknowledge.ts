@@ -1,8 +1,8 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
+import { getClientIp } from '@/utils/clientIp';
 import prisma from '@/utils/database';
 import { logAudit } from '@/utils/logs';
 import { withPermissionCheck } from '@/utils/permissionsManager';
-import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {

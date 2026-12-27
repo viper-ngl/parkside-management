@@ -55,7 +55,14 @@ const workspace: LayoutProps = ({ children }) => {
         void router.push('/');
       }
     })();
-  }, [router, router.isReady, router.query.id, setWorkspace, workspace.groupId, workspace.groupName]);
+  }, [
+    router,
+    router.isReady,
+    router.query.id,
+    setWorkspace,
+    workspace.groupId,
+    workspace.groupName,
+  ]);
 
   return (
     <div className='h-screen bg-zinc-50 dark:bg-zinc-950'>
@@ -87,7 +94,9 @@ const workspace: LayoutProps = ({ children }) => {
                   </div>
                 </div>
               </div>
-            ) : children}
+            ) : (
+              children
+            )}
           </div>
           {!workspaceLoading && router.query.id && (
             <WorkspaceBirthdayPrompt workspaceId={router.query.id as string} />

@@ -19,9 +19,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   if (!req.auth.userId) return res.status(401).json({ success: false, error: 'Not logged in' });
 
   const workspaceId =
-    typeof req.query.id === 'string' && /^\d+$/.test(req.query.id)
-      ? Number(req.query.id)
-      : NaN;
+    typeof req.query.id === 'string' && /^\d+$/.test(req.query.id) ? Number(req.query.id) : NaN;
   const groupId = Number(req.body?.groupId);
   const reps = req.body?.reps;
 
@@ -37,9 +35,14 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
 
   const representativeIds = reps.map((value: unknown) => String(value));
   if (
-    representativeIds.some((value: string) => !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) <= 0)
+    representativeIds.some(
+      (value: string) =>
+        !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) <= 0,
+    )
   ) {
-    return res.status(400).json({ success: false, error: 'One or more representatives are invalid' });
+    return res
+      .status(400)
+      .json({ success: false, error: 'One or more representatives are invalid' });
   }
 
   try {

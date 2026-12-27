@@ -430,7 +430,8 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   };
 
   useEffect(() => {
-    if (!Number.isSafeInteger(workspace.groupId) || workspace.groupId <= 0 || !workspace.groupName) return;
+    if (!Number.isSafeInteger(workspace.groupId) || workspace.groupId <= 0 || !workspace.groupName)
+      return;
 
     fetch(`/api/workspace/${workspace.groupId}/settings/general/configuration`)
       .then((res) => res.json())

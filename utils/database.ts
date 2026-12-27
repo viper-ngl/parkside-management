@@ -1,4 +1,3 @@
-
 import { PrismaNeonHttp } from '@prisma/adapter-neon';
 import {
   PrismaClient,

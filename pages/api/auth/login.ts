@@ -9,7 +9,6 @@ import bcryptjs from 'bcryptjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
-
 class RobloxLookupError extends Error {
   status: number;
   retryAfterSeconds: number;
@@ -161,7 +160,10 @@ async function lookupRobloxUserId(username: string): Promise<number | null> {
       body: text,
     });
 
-    throw new RobloxLookupError(response.status, getRetryAfterSeconds(response.headers.get('Retry-After')));
+    throw new RobloxLookupError(
+      response.status,
+      getRetryAfterSeconds(response.headers.get('Retry-After')),
+    );
   }
 
   let data: {
@@ -498,7 +500,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Response>) {
       workspaces: roles,
     });
   } catch (error) {
-    console.error('Login error:', error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : error);
+    console.error(
+      'Login error:',
+      error instanceof Error
+        ? { name: error.name, message: error.message, stack: error.stack }
+        : error,
+    );
 
     return res.status(500).json({
       success: false,

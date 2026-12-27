@@ -89,7 +89,9 @@ function ProviderCard({
         <p className='mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400'>
           {identity || description}
         </p>
-        {details ? <p className='mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400'>{details}</p> : null}
+        {details ? (
+          <p className='mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400'>{details}</p>
+        ) : null}
       </div>
 
       {loading ? (

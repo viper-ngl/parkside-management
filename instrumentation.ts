@@ -2,10 +2,7 @@ export async function register() {
   // Cloudflare Workers may expose the Node.js compatibility runtime, but they
   // must not start long-lived Node services or perform database maintenance
   // during isolate startup. Enable these tasks only on a dedicated Node.js host.
-  if (
-    process.env.NEXT_RUNTIME !== 'nodejs' ||
-    process.env.ENABLE_NODE_STARTUP_TASKS !== 'true'
-  ) {
+  if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.ENABLE_NODE_STARTUP_TASKS !== 'true') {
     return;
   }
 

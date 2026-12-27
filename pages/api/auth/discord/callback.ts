@@ -1,12 +1,12 @@
-import { getClientIp } from '@/utils/clientIp';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
 import Package from '@/package.json';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { setSessionCookie } from '@/utils/authCookies';
-import { backendRequest } from '@/utils/parksideBackend';
+import { getClientIp } from '@/utils/clientIp';
 import prisma from '@/utils/database';
 import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
+import { backendRequest } from '@/utils/parksideBackend';
 import { createSession, getSessionByToken } from '@/utils/session';
 import axios from 'axios';
 import * as cookie from 'cookie';
@@ -19,7 +19,15 @@ type DiscordTokenResponse = {
   refresh_token: string;
 };
 
-type DiscordConnectionResponse = { connected: boolean; connection: { roblox_user_id: string; discord_id: string; discord_username: string; discord_avatar: string | null } | null };
+type DiscordConnectionResponse = {
+  connected: boolean;
+  connection: {
+    roblox_user_id: string;
+    discord_id: string;
+    discord_username: string;
+    discord_avatar: string | null;
+  } | null;
+};
 
 type DiscordUserResponse = {
   id: string;
@@ -60,7 +68,8 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     }
   }
 
-  let clientId = process.env.DISCORD_APPLICATION_ID || process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
+  let clientId =
+    process.env.DISCORD_APPLICATION_ID || process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
   let clientSecret = process.env.DISCORD_SECRET || process.env.DISCORD_CLIENT_SECRET;
 
   if (!clientId || !clientSecret) {
@@ -123,11 +132,15 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     if (isLink) {
       const userId = oauthState.userId!;
       try {
-        await backendRequest('/portal/account-connections/discord/' + encodeURIComponent(userId.toString()), 'PUT', {
-          discord_id: discordUser.id,
-          discord_username: discordUser.username,
-          discord_avatar: discordUser.avatar || null,
-        });
+        await backendRequest(
+          '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
+          'PUT',
+          {
+            discord_id: discordUser.id,
+            discord_username: discordUser.username,
+            discord_avatar: discordUser.avatar || null,
+          },
+        );
       } catch (error) {
         const status = (error as Error & { status?: number }).status;
         if (status === 409) return res.redirect(accountError('already_linked'));
@@ -149,8 +162,11 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
         where: { discordUserId: BigInt(discordUser.id) },
       });
       if (legacy?.robloxUserId) {
-        const migrated = await backendRequest<{ connection: DiscordConnectionResponse['connection'] }>(
-          '/portal/account-connections/discord/' + encodeURIComponent(legacy.robloxUserId.toString()),
+        const migrated = await backendRequest<{
+          connection: DiscordConnectionResponse['connection'];
+        }>(
+          '/portal/account-connections/discord/' +
+            encodeURIComponent(legacy.robloxUserId.toString()),
           'PUT',
           {
             discord_id: discordUser.id,
@@ -161,7 +177,6 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
         existingDiscord = { connected: true, connection: migrated.connection };
       }
     }
-
 
     const sessionToken = cookie.parse(req.headers.cookie || '').session_token;
     if (sessionToken && (await getSessionByToken(sessionToken))) {

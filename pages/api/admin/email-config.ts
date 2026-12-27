@@ -86,8 +86,8 @@ function envPayload() {
           : pbKey
             ? 'postbound'
             : smtpHost
-            ? 'smtp'
-            : '',
+              ? 'smtp'
+              : '',
     from: process.env.RESEND_FROM || process.env.PB_FROM || process.env.SMTP_FROM || '',
     resendApiKey: resendKey ? REDACTED_SECRET : '',
     postboundKey: pbKey ? REDACTED_SECRET : '',
@@ -218,7 +218,12 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       }
     }
 
-    if (provider !== '' && provider !== 'resend' && provider !== 'postbound' && provider !== 'smtp') {
+    if (
+      provider !== '' &&
+      provider !== 'resend' &&
+      provider !== 'postbound' &&
+      provider !== 'smtp'
+    ) {
       return res.status(400).json({ success: false, error: 'Choose a valid provider' });
     }
 
@@ -232,7 +237,10 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       { key: 'emailProvider', value: provider || '' },
       { key: 'emailFrom', value: typeof from === 'string' ? from.trim() : '' },
       { key: 'emailPbApiKey', value: typeof postboundKey === 'string' ? postboundKey.trim() : '' },
-      { key: 'emailResendApiKey', value: typeof resendApiKey === 'string' ? resendApiKey.trim() : '' },
+      {
+        key: 'emailResendApiKey',
+        value: typeof resendApiKey === 'string' ? resendApiKey.trim() : '',
+      },
       { key: 'emailSmtpHost', value: typeof smtpHost === 'string' ? smtpHost.trim() : '' },
       {
         key: 'emailSmtpPort',

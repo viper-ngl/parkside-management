@@ -1,6 +1,7 @@
 import { User } from '@/types/index.d';
 import { setSessionCookie } from '@/utils/authCookies';
 import { fetchAvatar } from '@/utils/avatar';
+import { getClientIp } from '@/utils/clientIp';
 import prisma from '@/utils/database';
 import { setRegistry } from '@/utils/registryManager';
 import { isGroupAllied } from '@/utils/roblox';
@@ -8,7 +9,6 @@ import { createSession } from '@/utils/session';
 import { isSetupRequestAllowed } from '@/utils/setup';
 import { getUsername, getDisplayName } from '@/utils/userinfoEngine';
 import bcryptjs from 'bcryptjs';
-import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 

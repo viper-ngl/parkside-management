@@ -106,12 +106,15 @@ function fromEnv(): EmailConfig | null {
         : pbKey
           ? 'postbound'
           : smtpHost
-          ? 'smtp'
-          : null;
+            ? 'smtp'
+            : null;
 
   if (!provider) return null;
 
-  const from = asString(process.env.RESEND_FROM) ?? asString(process.env.PB_FROM) ?? asString(process.env.SMTP_FROM);
+  const from =
+    asString(process.env.RESEND_FROM) ??
+    asString(process.env.PB_FROM) ??
+    asString(process.env.SMTP_FROM);
 
   if (provider === 'resend') {
     return buildConfig('resend', from, null, resendKey, null, 'env');
@@ -192,7 +195,13 @@ async function fromInstanceConfig(): Promise<EmailConfig | null> {
     return buildConfig('console', null, null, null, null, 'instance');
   }
 
-  const provider: EmailProviderKind | null = resendKey ? 'resend' : pbKey ? 'postbound' : smtpHost ? 'smtp' : null;
+  const provider: EmailProviderKind | null = resendKey
+    ? 'resend'
+    : pbKey
+      ? 'postbound'
+      : smtpHost
+        ? 'smtp'
+        : null;
 
   if (!provider) return null;
 
@@ -232,7 +241,8 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   }
 
   const instanceConfig = await fromInstanceConfig().catch(() => null);
-  const config = instanceConfig ?? fromEnv() ?? buildConfig('console', null, null, null, null, 'none');
+  const config =
+    instanceConfig ?? fromEnv() ?? buildConfig('console', null, null, null, null, 'none');
 
   configCache = { value: config, expiresAt: Date.now() + CONFIG_CACHE_TTL_MS };
 
@@ -302,9 +312,15 @@ export async function sendViaResend(msg: OutgoingMessage, apiKey: string): Promi
     signal: AbortSignal.timeout(15_000),
   });
 
-  const data = (await response.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
+  const data = (await response.json().catch(() => ({}))) as {
+    id?: string;
+    message?: string;
+    name?: string;
+  };
   if (!response.ok) {
-    throw new Error(`Resend ${response.status}: ${data.message ?? data.name ?? 'Email request failed'}`);
+    throw new Error(
+      `Resend ${response.status}: ${data.message ?? data.name ?? 'Email request failed'}`,
+    );
   }
   if (!data.id) throw new Error('Resend did not return an email ID');
   return data.id;

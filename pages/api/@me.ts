@@ -135,16 +135,39 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         },
       });
 
-      let discordConnection: { discord_id: string; discord_username: string; discord_avatar: string | null; bloxlink_roblox_id?: string | null; bloxlink_roblox_username?: string | null; bloxlink_group_role?: string | null; bloxlink_group_rank?: number; bloxlink_status?: string } | null = null;
+      let discordConnection: {
+        discord_id: string;
+        discord_username: string;
+        discord_avatar: string | null;
+        bloxlink_roblox_id?: string | null;
+        bloxlink_roblox_username?: string | null;
+        bloxlink_group_role?: string | null;
+        bloxlink_group_rank?: number;
+        bloxlink_status?: string;
+      } | null = null;
       try {
-        const linked = await backendRequest<{ connection: { discord_id: string; discord_username: string; discord_avatar: string | null; bloxlink_roblox_id?: string | null; bloxlink_roblox_username?: string | null; bloxlink_group_role?: string | null; bloxlink_group_rank?: number; bloxlink_status?: string } | null }>(
-          '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
-          'GET',
-        );
+        const linked = await backendRequest<{
+          connection: {
+            discord_id: string;
+            discord_username: string;
+            discord_avatar: string | null;
+            bloxlink_roblox_id?: string | null;
+            bloxlink_roblox_username?: string | null;
+            bloxlink_group_role?: string | null;
+            bloxlink_group_rank?: number;
+            bloxlink_status?: string;
+          } | null;
+        }>('/portal/account-connections/discord/' + encodeURIComponent(userId.toString()), 'GET');
         discordConnection = linked.connection;
         if (!discordConnection && dbuser?.discordUser) {
           const legacy = dbuser.discordUser;
-          const migrated = await backendRequest<{ connection: { discord_id: string; discord_username: string; discord_avatar: string | null } }>(
+          const migrated = await backendRequest<{
+            connection: {
+              discord_id: string;
+              discord_username: string;
+              discord_avatar: string | null;
+            };
+          }>(
             '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
             'PUT',
             {
@@ -154,7 +177,10 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
             },
           );
           discordConnection = migrated.connection;
-          console.info('[Account Connections] Migrated legacy Discord link to Parkside backend:', userId.toString());
+          console.info(
+            '[Account Connections] Migrated legacy Discord link to Parkside backend:',
+            userId.toString(),
+          );
         }
       } catch (error) {
         console.error('[Account Connections] Backend lookup failed:', error);

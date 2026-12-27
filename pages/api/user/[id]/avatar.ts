@@ -1,8 +1,18 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 const ALLOWED_SIZES = new Set([
-  '48x48', '50x50', '60x60', '75x75', '100x100', '110x110',
-  '150x150', '180x180', '250x250', '352x352', '420x420', '720x720',
+  '48x48',
+  '50x50',
+  '60x60',
+  '75x75',
+  '100x100',
+  '110x110',
+  '150x150',
+  '180x180',
+  '250x250',
+  '352x352',
+  '420x420',
+  '720x720',
 ]);
 
 // Cloudflare Workers do not provide a writable local filesystem, and native
@@ -20,9 +30,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const requested = req.query.res;
-  const size = typeof requested === 'string' && /^\d{1,4}$/.test(requested)
-    ? `${requested}x${requested}`
-    : '180x180';
+  const size =
+    typeof requested === 'string' && /^\d{1,4}$/.test(requested)
+      ? `${requested}x${requested}`
+      : '180x180';
 
   if (!ALLOWED_SIZES.has(size)) {
     return res.status(400).end('Invalid avatar resolution');
@@ -42,16 +53,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!response.ok) {
       console.error('[Avatar] Roblox thumbnails returned', response.status, 'for user', id);
-      return res.status(502).setHeader('Cache-Control', 'no-store').end('Avatar provider unavailable');
+      return res
+        .status(502)
+        .setHeader('Cache-Control', 'no-store')
+        .end('Avatar provider unavailable');
     }
 
-    const payload = await response.json() as {
+    const payload = (await response.json()) as {
       data?: Array<{ state?: string; imageUrl?: string }>;
     };
     const image = payload.data?.[0];
 
     if (!image?.imageUrl || image.state !== 'Completed') {
-      return res.status(404).setHeader('Cache-Control', 'public, max-age=30').end('Avatar not ready');
+      return res
+        .status(404)
+        .setHeader('Cache-Control', 'public, max-age=30')
+        .end('Avatar not ready');
     }
 
     // Only redirect to Roblox's official image CDN; never accept a caller URL.

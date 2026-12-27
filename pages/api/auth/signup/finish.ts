@@ -1,11 +1,11 @@
 import { setSessionCookie } from '@/utils/authCookies';
 import fetchAvatar from '@/utils/avatar';
+import { getClientIp } from '@/utils/clientIp';
 import prisma from '@/utils/database';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { createSession } from '@/utils/session';
 import bcryptjs from 'bcryptjs';
-import { getClientIp } from '@/utils/clientIp';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
