@@ -11,7 +11,7 @@ export default withPermissionCheck(
 
     const rawWorkspaceId = req.query.id;
     const workspaceGroupId =
-      typeof rawWorkspaceId === 'string' && /^\\d+$/.test(rawWorkspaceId)
+      typeof rawWorkspaceId === 'string' && /^\d+$/.test(rawWorkspaceId)
         ? Number(rawWorkspaceId)
         : NaN;
 
