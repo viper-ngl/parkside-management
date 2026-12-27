@@ -128,7 +128,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
 
     const hostUserId = await findWorkspaceUser(body.host_discord_id, hostName, body.host_roblox_id);
-    const cohostUserId = await findWorkspaceUser(body.cohost_discord_id, cohostName, body.cohost_roblox_id);
+    const cohostUserId = await findWorkspaceUser(
+      body.cohost_discord_id,
+      cohostName,
+      body.cohost_roblox_id,
+    );
     const sessionId = externalSessionUuid(workspaceGroupId, externalId);
     const startDate = new Date(startsAt * 1000);
     const endDate = new Date(endsAt * 1000);
