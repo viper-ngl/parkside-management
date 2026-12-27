@@ -1084,14 +1084,22 @@ export async function syncGroupMembers(groupID: number): Promise<{
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
   const rankNameByRobloxId = new Map(
-    trackedRanks.map((role) => [Number(role.id), String(role.name || '').trim().toLocaleLowerCase('en-US')]),
+    trackedRanks.map((role) => [
+      Number(role.id),
+      String(role.name || '')
+        .trim()
+        .toLocaleLowerCase('en-US'),
+    ]),
   );
   const departments = await prisma.department.findMany({
     where: { workspaceGroupId: groupID },
     select: { id: true, name: true },
   });
   const departmentByName = new Map(
-    departments.map((department) => [department.name.trim().toLocaleLowerCase('en-US'), department]),
+    departments.map((department) => [
+      department.name.trim().toLocaleLowerCase('en-US'),
+      department,
+    ]),
   );
   let departmentMembershipsAdded = 0;
   const bannedIds = new Set(
@@ -1163,11 +1171,13 @@ export async function syncGroupMembers(groupID: number): Promise<{
     const matchingDepartment = rankName ? departmentByName.get(rankName) : null;
     if (matchingDepartment) {
       const departmentMembership = await prisma.departmentMember.createMany({
-        data: [{
-          departmentId: matchingDepartment.id,
-          workspaceGroupId: groupID,
-          userId: BigInt(userId),
-        }],
+        data: [
+          {
+            departmentId: matchingDepartment.id,
+            workspaceGroupId: groupID,
+            userId: BigInt(userId),
+          },
+        ],
         skipDuplicates: true,
       });
       departmentMembershipsAdded += departmentMembership.count;
