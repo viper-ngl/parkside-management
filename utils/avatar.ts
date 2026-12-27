@@ -66,7 +66,7 @@ export async function fetchAvatar(
 
   const cached = await cache.get<string>(key);
 
-  if (cached) {
+  if (cached && cached !== 'null') {
     return cached;
   }
 
