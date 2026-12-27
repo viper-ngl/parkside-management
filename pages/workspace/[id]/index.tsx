@@ -40,17 +40,26 @@ const Home: pageWithLayout = () => {
     [workspace.settings.widgets],
   );
 
-  const workspaceId = workspace?.groupId ?? Number(router.query.id);
+  const routeWorkspaceId =
+    typeof router.query.id === 'string' ? Number(router.query.id) : 0;
+  const isWorkspaceReady =
+    Number.isSafeInteger(routeWorkspaceId) &&
+    routeWorkspaceId > 0 &&
+    workspace.groupId === routeWorkspaceId &&
+    Boolean(workspace.groupName);
+  const workspaceId = isWorkspaceReady ? workspace.groupId : routeWorkspaceId;
   const workspaceLabel = workspace.customName || workspace.groupName;
 
   useEffect(() => {
-    if (workspace?.groupId && workspace.groupName && workspace.settings && Array.isArray(workspace.settings.widgets)) {
-      setReady(true);
-    }
-  }, [workspace]);
+    setReady(
+      isWorkspaceReady &&
+        workspace.settings !== undefined &&
+        Array.isArray(workspace.settings.widgets),
+    );
+  }, [workspace, isWorkspaceReady]);
 
   useEffect(() => {
-    if (workspace?.groupId && workspace.groupName && login?.userId) {
+    if (isWorkspaceReady && login?.userId) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       fetch(`/api/workspace/${workspace.groupId}/timezone`, {
         method: 'POST',
@@ -58,27 +67,27 @@ const Home: pageWithLayout = () => {
         body: JSON.stringify({ timezone: tz }),
       }).catch(() => {});
     }
-  }, [workspace?.groupId, login?.userId]);
+  }, [workspace?.groupId, workspace.groupName, login?.userId, isWorkspaceReady]);
 
   useEffect(() => {
-    if (!workspace?.groupId || !workspace.groupName || !login?.userId) return;
+    if (!isWorkspaceReady || !login?.userId) return;
     fetch(`/api/workspace/${workspace.groupId}/member`)
       .then((r) => r.json())
       .then((data) => {
         if (data.success) setWorkspaceMembership(data.member);
       })
       .catch(() => {});
-  }, [workspace?.groupId, login?.userId]);
+  }, [workspace?.groupId, workspace.groupName, login?.userId, isWorkspaceReady]);
 
   useEffect(() => {
-    if (!workspace?.groupId || !workspace.groupName) return;
+    if (!isWorkspaceReady) return;
     fetch(`/api/workspace/${workspace.groupId}/settings/general/banner`)
       .then((r) => r.json())
       .then((data) => {
         if (data.banner) setBanner(data.banner);
       })
       .catch(() => {});
-  }, [workspace?.groupId]);
+  }, [workspace?.groupId, workspace.groupName, isWorkspaceReady]);
 
   const dateLabel = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
