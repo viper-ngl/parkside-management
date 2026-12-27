@@ -155,13 +155,13 @@ export function withKey(
   handler: (req: NextApiRequest, res: NextApiResponse) => any,
 ): NextApiHandler {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    if (!verifyWorkspace(req))
-      return res.status(400).send({
-        success: false,
-        error: 'Not valid workspace',
-      });
-    const { id } = req.query;
     try {
+      if (!verifyWorkspace(req))
+        return res.status(400).send({
+          success: false,
+          error: 'Not valid workspace',
+        });
+      const { id } = req.query;
       const auth = req.headers.authorization;
 
       if (!auth) {
@@ -207,7 +207,7 @@ export function withKey(
         return res.status(401).json({ success: false, error: 'Invalid API key' });
       }
 
-      return handler(req, res);
+      return await handler(req, res);
     } catch (error) {
       console.error('Authentication error:', error);
       return res.status(500).json({ success: false, error: 'Authentication failed' });
@@ -281,7 +281,7 @@ export function withAuthSsr<
         };
       }
 
-      return handler(context as any);
+      return await handler(context as any);
     } catch (error) {
       console.error('SSR Authentication error:', error);
 
@@ -328,7 +328,7 @@ export function withInstanceAuth(handler: AuthHandler): NextApiHandler {
         userid: BigInt(session.userId),
       };
 
-      return handler(authReq, res);
+      return await handler(authReq, res);
     } catch {
       return res.status(500).json({
         success: false,
