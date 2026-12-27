@@ -28,43 +28,43 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   }
 
   try {
-    const roles = await prisma.$transaction(async (tx) => {
-      const existing = await tx.role.findMany({
+    const roles = await (async () => {
+      const existing = await prisma.role.findMany({
         where: { workspaceGroupId: workspaceId },
         include: { members: { select: { userid: true } } },
       });
 
       for (const role of existing) {
         for (const member of role.members) {
-          await tx.user.update({
+          await prisma.user.update({
             where: { userid: member.userid },
             data: { roles: { disconnect: { id: role.id } } },
           });
         }
       }
 
-      await tx.roleMember.deleteMany({
+      await prisma.roleMember.deleteMany({
         where: { role: { workspaceGroupId: workspaceId } },
       });
 
-      await tx.role.deleteMany({
+      await prisma.role.deleteMany({
         where: { workspaceGroupId: workspaceId, isOwnerRole: false },
       });
 
       const keepUserIds = new Set<bigint>([actorId]);
-      const admins = await tx.workspaceMember.findMany({
+      const admins = await prisma.workspaceMember.findMany({
         where: { workspaceGroupId: workspaceId, isAdmin: true },
         select: { userId: true },
       });
       for (const admin of admins) keepUserIds.add(admin.userId);
 
-      const owners = await tx.user.findMany({
+      const owners = await prisma.user.findMany({
         where: { isOwner: true },
         select: { userid: true },
       });
       for (const owner of owners) keepUserIds.add(owner.userid);
 
-      await tx.workspaceMember.deleteMany({
+      await prisma.workspaceMember.deleteMany({
         where: {
           workspaceGroupId: workspaceId,
           isAdmin: false,
@@ -73,7 +73,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       });
 
       for (const userId of keepUserIds) {
-        await tx.workspaceMember.upsert({
+        await prisma.workspaceMember.upsert({
           where: {
             workspaceGroupId_userId: { workspaceGroupId: workspaceId, userId },
           },
@@ -87,13 +87,13 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
         });
       }
 
-      let staffRole = await tx.role.findFirst({
+      let staffRole = await prisma.role.findFirst({
         where: { workspaceGroupId: workspaceId },
         orderBy: { position: 'asc' },
       });
 
       if (!staffRole) {
-        staffRole = await tx.role.create({
+        staffRole = await prisma.role.create({
           data: {
             workspaceGroupId: workspaceId,
             name: 'Staff',
@@ -104,20 +104,20 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
           },
         });
       } else if (!staffRole.permissions.includes('admin')) {
-        staffRole = await tx.role.update({
+        staffRole = await prisma.role.update({
           where: { id: staffRole.id },
           data: { permissions: [...staffRole.permissions, 'admin'] },
         });
       }
 
       for (const userId of keepUserIds) {
-        await tx.user.update({
+        await prisma.user.update({
           where: { userid: userId },
           data: { roles: { connect: { id: staffRole.id } } },
         });
       }
 
-      return tx.role.findMany({
+      return prisma.role.findMany({
         where: { workspaceGroupId: workspaceId },
         orderBy: { position: 'asc' },
       });
