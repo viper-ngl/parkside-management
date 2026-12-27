@@ -753,7 +753,7 @@ export async function checkGroupRoles(groupID: number) {
           },
         });
       }
-    });
+    })();
 
     const [rs, config] = await Promise.all([
       prisma.role
