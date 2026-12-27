@@ -767,7 +767,7 @@ const Home: pageWithLayout<pageProps> = (props) => {
         shallow: true,
       });
     }
-  }, [router.query.refresh]);
+  }, [router.query.refresh, router.query.id, selectedDate, loadSessionsForDate, router]);
 
   const refreshAllSessions = () => {
     loadSessionsForDate(selectedDate);
