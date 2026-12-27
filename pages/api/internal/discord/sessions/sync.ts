@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+
 import { safeEqual } from '@/lib/security';
 import prisma from '@/utils/database';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -56,17 +57,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const externalId = String(body.session_id || '').trim();
   const startsAt = Number(body.starts_at);
   const endsAt = Number(body.ends_at);
-  const label = String(body.label || 'Parkside Shift').trim().slice(0, 100);
-  const hostName = String(body.host || '').trim().slice(0, 64);
-  const cohostName = String(body.cohost || '').trim().slice(0, 64);
+  const label = String(body.label || 'Parkside Shift')
+    .trim()
+    .slice(0, 100);
+  const hostName = String(body.host || '')
+    .trim()
+    .slice(0, 64);
+  const cohostName = String(body.cohost || '')
+    .trim()
+    .slice(0, 64);
   const gameId = String(body.game_id || '').trim();
   const ended = body.ended === true;
 
-  if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0 ||
-      !externalId || externalId.length > 100 ||
-      !Number.isFinite(startsAt) || !Number.isFinite(endsAt) ||
-      startsAt <= 0 || endsAt <= startsAt ||
-      !/^\d{1,20}$/.test(gameId)) {
+  if (
+    !Number.isSafeInteger(workspaceGroupId) ||
+    workspaceGroupId <= 0 ||
+    !externalId ||
+    externalId.length > 100 ||
+    !Number.isFinite(startsAt) ||
+    !Number.isFinite(endsAt) ||
+    startsAt <= 0 ||
+    endsAt <= startsAt ||
+    !/^\d{1,20}$/.test(gameId)
+  ) {
     return res.status(400).json({ success: false, error: 'Invalid session payload' });
   }
 
