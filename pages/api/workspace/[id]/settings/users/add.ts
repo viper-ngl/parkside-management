@@ -209,7 +209,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     });
 
     return updatedUser;
-  });
+  })();
 
   invalidateWorkspacePermissions(workspaceGroupId);
 
