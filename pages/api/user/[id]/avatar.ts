@@ -56,7 +56,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Only redirect to Roblox's official image CDN; never accept a caller URL.
     const imageUrl = new URL(image.imageUrl);
-    if (imageUrl.protocol !== 'https:' || !/(^|\\.)rbxcdn\\.com$/i.test(imageUrl.hostname)) {
+    if (imageUrl.protocol !== 'https:' || !/(^|\.)rbxcdn\.com$/i.test(imageUrl.hostname)) {
       console.error('[Avatar] Roblox returned an unexpected image host for user', id);
       return res.status(502).end('Invalid avatar image host');
     }
