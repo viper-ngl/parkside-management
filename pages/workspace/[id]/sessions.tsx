@@ -36,7 +36,7 @@ import {
 import axios from 'axios';
 import clsx from 'clsx';
 import { useRouter } from 'next/router';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useRecoilState } from 'recoil';
 
@@ -379,7 +379,7 @@ const WeeklyCalendar: React.FC<{
       setSelectedDate(newWeekDates[0]);
       onSelectedDateChange?.(newWeekDates[0]);
     }
-  }, [currentWeek]);
+  }, [currentWeek, selectedDate]);
 
   return (
     <div className='bg-white dark:bg-zinc-800 rounded-xl shadow-sm overflow-hidden'>
@@ -625,7 +625,7 @@ const Home: pageWithLayout<pageProps> = (props) => {
   const [isPatternEditDialogOpen, setIsPatternEditDialogOpen] = useState(false);
   const [sessionToEdit, setSessionToEdit] = useState<any>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const [hasInitialLoad, setHasInitialLoad] = useState(false);
+  const hasInitialLoadRef = useRef(false);
   const router = useRouter();
   const workspaceIdForColors = Array.isArray(router.query.id)
     ? router.query.id[0]
@@ -708,6 +708,7 @@ const Home: pageWithLayout<pageProps> = (props) => {
         `/api/workspace/${router.query.id}/sessions/${endpoint}?startDate=${startISO}&endDate=${endISO}`,
       );
       const sessions = Array.isArray(response.data) ? response.data : [];
+      if (requestId !== sessionsRequestRef.current) return null;
       setAllSessions((prevSessions) => {
         const otherDateSessions = prevSessions.filter(
           (s: any) => new Date(s.date).toDateString() !== date.toDateString(),
@@ -717,25 +718,31 @@ const Home: pageWithLayout<pageProps> = (props) => {
 
       return sessions;
     } catch (error) {
-      console.error('Failed to load sessions:', error);
+      if (requestId === sessionsRequestRef.current) {
+        console.error('Failed to load sessions:', error);
+      }
       return null;
     } finally {
-      setLoading(false);
+      if (requestId === sessionsRequestRef.current) setLoading(false);
     }
-  };
+  }, [router.query.id, showHistory]);
 
   useEffect(() => {
     const today = new Date().toDateString();
-    if (!hasInitialLoad && selectedDate.toDateString() === today && props.allSessions.length > 0) {
-      setHasInitialLoad(true);
+    if (
+      !hasInitialLoadRef.current &&
+      selectedDate.toDateString() === today &&
+      props.allSessions.length > 0
+    ) {
+      hasInitialLoadRef.current = true;
       return;
     }
 
-    if (router.query.id && selectedDate && !loading) {
-      loadSessionsForDate(selectedDate);
-      setHasInitialLoad(true);
+    if (router.query.id && selectedDate) {
+      hasInitialLoadRef.current = true;
+      void loadSessionsForDate(selectedDate);
     }
-  }, [router.query.id, selectedDate, showHistory]);
+  }, [router.query.id, selectedDate, showHistory, loadSessionsForDate]);
 
   useEffect(() => {
     const newWeekDates = getWeekDates(getMonday(currentWeek));
