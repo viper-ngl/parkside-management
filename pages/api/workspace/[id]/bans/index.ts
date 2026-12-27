@@ -255,7 +255,7 @@ async function createBan(
     });
 
     return savedBan;
-  });
+  })();
 
   await Promise.all([
     invalidateWorkspacePermissions(workspaceGroupId),
