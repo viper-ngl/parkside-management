@@ -343,7 +343,7 @@ const Home: NextPage = () => {
     }
   }, []);
 
-  const loadRobloxConfig = async () => {
+  async function loadRobloxConfig() {
     try {
       const [configResponse, backgroundResponse] = await Promise.all([
         axios.get('/api/admin/instance-config'),
@@ -491,7 +491,7 @@ const Home: NextPage = () => {
     } catch {}
   };
 
-  const loadInstanceWorkspaces = async () => {
+  async function loadInstanceWorkspaces() {
     setWorkspacesLoading(true);
 
     try {
@@ -503,7 +503,7 @@ const Home: NextPage = () => {
     } finally {
       setWorkspacesLoading(false);
     }
-  };
+  }
 
   const deleteInstanceWorkspace = async (workspace: InstanceWorkspace) => {
     const confirmed = window.confirm(
