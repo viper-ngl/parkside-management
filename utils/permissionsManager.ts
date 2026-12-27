@@ -1083,12 +1083,12 @@ export async function syncGroupMembers(groupID: number): Promise<{
   }
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
+  const normalizeDepartmentName = (value: string) =>
+    String(value || '').trim().toLocaleLowerCase('en-US').replace(/s$/, '');
   const rankNameByRobloxId = new Map(
     trackedRanks.map((role) => [
       Number(role.id),
-      String(role.name || '')
-        .trim()
-        .toLocaleLowerCase('en-US'),
+      normalizeDepartmentName(role.name),
     ]),
   );
   const departments = await prisma.department.findMany({
@@ -1097,7 +1097,7 @@ export async function syncGroupMembers(groupID: number): Promise<{
   });
   const departmentByName = new Map(
     departments.map((department) => [
-      department.name.trim().toLocaleLowerCase('en-US'),
+      normalizeDepartmentName(department.name),
       department,
     ]),
   );
