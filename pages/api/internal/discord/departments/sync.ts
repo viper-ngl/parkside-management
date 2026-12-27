@@ -1,5 +1,6 @@
 import { safeEqual } from '@/lib/security';
 import { syncDiscordDepartmentMembers } from '@/utils/discordDepartmentSync';
+import { syncGroupMembers } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -20,8 +21,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const result = await syncDiscordDepartmentMembers(workspaceGroupId);
-    return res.status(200).json({ success: true, ...result });
+    // Import qualified Roblox group members directly. This does not require Discord membership,
+    // Bloxlink linking, or a user sign-in; Orbit role-to-rank mappings determine the assigned role.
+    const groupResult = await syncGroupMembers(workspaceGroupId);
+    // Keep the existing Discord-role-to-department mapping as a separate supplemental sync.
+    const departmentResult = await syncDiscordDepartmentMembers(workspaceGroupId);
+    return res.status(200).json({
+      success: true,
+      ...groupResult,
+      departments: departmentResult,
+    });
   } catch (error) {
     console.error('[Internal Discord Department Sync] Failed', {
       workspaceGroupId,
