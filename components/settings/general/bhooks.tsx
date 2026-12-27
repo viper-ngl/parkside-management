@@ -27,6 +27,7 @@ function BirthdayWebhook({ title = 'Birthday Notifications' }: { title?: string 
         })
         .catch((err) => {
           console.error('Error fetching birthday webhook config:', err);
+          toast.error(err?.response?.data?.error || 'Unable to load birthday webhook settings.');
         });
     }
   }, [router.query.id]);
