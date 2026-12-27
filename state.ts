@@ -47,7 +47,7 @@ export type LoginState = {
 const loginState = stableAtom<LoginState>({
   key: 'loginState',
   default: {
-    userId: 1,
+    userId: 0,
     username: '',
     displayname: '',
     thumbnail: '',
@@ -65,7 +65,7 @@ const workspacestate = stableAtom({
   key: 'workspacestate',
   default: {
     groupId:
-      typeof window !== 'undefined' ? parseInt(window.location.pathname.split('/')[2]) || 1 : 1,
+      typeof window !== 'undefined' ? parseInt(window.location.pathname.split('/')[2], 10) || 0 : 0,
     groupThumbnail: '',
     customName: '',
     groupName: '',
