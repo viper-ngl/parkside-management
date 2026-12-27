@@ -412,7 +412,7 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const logout = async () => {
     await axios.post('/api/auth/logout');
     setLogin({
-      userId: 1,
+      userId: 0,
       username: '',
       displayname: '',
       canMakeWorkspace: false,
@@ -430,6 +430,8 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   };
 
   useEffect(() => {
+    if (!Number.isSafeInteger(workspace.groupId) || workspace.groupId <= 0) return;
+
     fetch(`/api/workspace/${workspace.groupId}/settings/general/configuration`)
       .then((res) => res.json())
       .then((data) => {
