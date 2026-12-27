@@ -15,12 +15,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const id = req.query.id;
-  if (typeof id !== 'string' || !/^\\d{1,20}$/.test(id) || Number(id) <= 0) {
+  if (typeof id !== 'string' || !/^\d{1,20}$/.test(id) || Number(id) <= 0) {
     return res.status(400).end('Invalid userId');
   }
 
   const requested = req.query.res;
-  const size = typeof requested === 'string' && /^\\d{1,4}$/.test(requested)
+  const size = typeof requested === 'string' && /^\d{1,4}$/.test(requested)
     ? `${requested}x${requested}`
     : '180x180';
 
