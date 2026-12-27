@@ -205,9 +205,20 @@ const DepartmentsManager: FC<Props> = ({ departments, setDepartments, users }) =
         );
       }
       toast.success('Department saved!');
+      if (res.data?.warning) {
+        toast(res.data.warning, { duration: 7000, icon: '!' });
+      }
     } catch (error) {
       if (deletedIds.current.has(id) || axios.isCancel(error)) return;
-      toast.error('Failed to save department.');
+      const message =
+        axios.isAxiosError(error) && error.response?.data?.error
+          ? String(error.response.data.error)
+          : axios.isAxiosError(error) && error.response?.status
+            ? `Department save failed (HTTP ${error.response.status}).`
+            : error instanceof Error
+              ? error.message
+              : 'Failed to save department.';
+      toast.error(message, { duration: 7000 });
     } finally {
       if (saveControllers.current[id] === controller) {
         delete saveControllers.current[id];
