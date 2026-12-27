@@ -141,6 +141,7 @@ export function withAuth(
       return await handler(authReq, res);
     } catch (error) {
       console.error('Authenticated API request failed:', { path: req.url, error });
+      if (res.headersSent) return;
 
       return res.status(500).json({
         success: false,
