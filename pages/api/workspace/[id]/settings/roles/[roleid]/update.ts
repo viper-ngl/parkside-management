@@ -31,6 +31,7 @@ const KNOWN_PERMISSIONS = new Set([
   'edit_staff_config',
   'reset_activity',
   'manage_activity',
+  'manage_sessions',
   'view_entire_groups_activity',
   'activity_adjustments',
   'record_notices',
@@ -92,6 +93,8 @@ const KNOWN_PERMISSIONS = new Set([
   'review_quota_requests',
   'create_quotas',
   'delete_quotas',
+  'leaderboard_view',
+  'leaderboard_manage',
 
   // Alliances.
   'represent_alliance',
