@@ -12,6 +12,7 @@ async function resolveDiscordId(userId: string | number | bigint): Promise<strin
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   let discordId: string;
   try {
     discordId = await resolveDiscordId((req as any).auth.userId);
