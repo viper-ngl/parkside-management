@@ -95,7 +95,7 @@ export default function MailAccessPanel() {
     );
 
   const add = async () => {
-    if (!email || selected.length === 0) return;
+    if (!email || (selected.length === 0 && !department)) return;
     setSaving(true);
     try {
       await axios.post('/api/admin/mail-access', { email, discordIds: selected, ...(department ? { department } : {}) });
@@ -287,10 +287,10 @@ export default function MailAccessPanel() {
         {query.trim().length >= 2 && !searching && people.length === 0 && (
           <p className='text-xs text-zinc-500'>No linked staff accounts matched that search.</p>
         )}
-        {selected.length > 0 && (
+        {(selected.length > 0 || department) && (
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <p className='text-sm text-zinc-500'>
-              {selected.length} staff account{selected.length === 1 ? '' : 's'} selected
+              {selected.length} individual account{selected.length === 1 ? '' : 's'} selected{department ? ` plus ${department}` : ''}
             </p>
             <button
               type='button'
