@@ -7,6 +7,7 @@ import {
   IconBriefcase,
   IconCheck,
   IconExternalLink,
+  IconLink,
   IconLoader2,
   IconPlus,
   IconRefresh,
@@ -328,6 +329,26 @@ const JobsBuilder: pageWithLayout = () => {
           </div>
         }
       />
+
+      {!login?.discordUser && (
+        <div className='mb-5 flex flex-col gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <p className='text-sm font-semibold text-amber-950 dark:text-amber-200'>
+              Connect Discord to manage Careers
+            </p>
+            <p className='mt-1 text-xs leading-relaxed text-amber-800 dark:text-amber-300'>
+              The Careers service verifies management access through your linked Discord account.
+              Connect it in account settings, then return here to load and manage positions.
+            </p>
+          </div>
+          <a
+            href='/settings?tab=connections'
+            className='inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100'
+          >
+            <IconLink size={15} /> Link Discord
+          </a>
+        </div>
+      )}
 
       <div className='mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3'>
         <div className={panelClass}>
