@@ -1,175 +1,166 @@
 'use client';
 
-import { IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconLoader2, IconPlus, IconSearch, IconTrash, IconUserPlus } from '@tabler/icons-react';
 import axios from 'axios';
-import { useCallback, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
-type Grant = {
-  discordId: string;
-  email: string;
-  suspended: boolean;
-  username?: string;
-  avatarUrl?: string;
-};
+type Grant = { discordId: string; email: string; username: string; groupRole?: string | null; avatarUrl?: string | null };
+type Person = { discordId: string; discordUsername: string; username: string; robloxId: string | null; picture: string; rankId: string | null };
+type Mailbox = { address: string | null };
 
 export default function MailAccessPanel() {
   const [grants, setGrants] = useState<Grant[]>([]);
-  const [discordId, setDiscordId] = useState('');
+  const [people, setPeople] = useState<Person[]>([]);
+  const [mailboxes, setMailboxes] = useState<string[]>([]);
+  const [query, setQuery] = useState('');
   const [email, setEmail] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await axios.get('/api/admin/mail-access');
-      setGrants(Array.isArray(data.grants) ? data.grants : []);
+      const [access, assigned] = await Promise.all([
+        axios.get('/api/admin/mail-access'),
+        axios.get('/api/admin/mailboxes'),
+      ]);
+      setGrants(Array.isArray(access.data.grants) ? access.data.grants : []);
+      const addresses = [...new Set((assigned.data.mailboxes || []).map((item: Mailbox) => item.address).filter(Boolean))] as string[];
+      setMailboxes(addresses);
+      setEmail((current) => current || addresses[0] || '');
     } catch (error: any) {
-      toast.error(error?.response?.data?.error || 'Could not load mail access');
+      toast.error(error?.response?.data?.error || 'Could not load mailbox access');
     } finally {
       setLoading(false);
     }
   }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
-  const add = async (event: FormEvent) => {
-    event.preventDefault();
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2) { setPeople([]); return; }
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const { data } = await axios.get('/api/admin/mail-access', { params: { q: term } });
+        if (active) setPeople(Array.isArray(data.people) ? data.people : []);
+      } catch (error: any) {
+        if (active) toast.error(error?.response?.data?.error || 'Could not search linked staff');
+      } finally {
+        if (active) setSearching(false);
+      }
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [query]);
+
+  const selectedPeople = useMemo(() => people.filter((person) => selected.includes(person.discordId)), [people, selected]);
+
+  const toggle = (id: string) => setSelected((current) =>
+    current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+  );
+
+  const add = async () => {
+    if (!email || selected.length === 0) return;
     setSaving(true);
     try {
-      await axios.post('/api/admin/mail-access', {
-        discordId: discordId.trim(),
-        email: email.trim().toLowerCase(),
-      });
-      toast.success('Mailbox access granted');
-      setDiscordId('');
-      setEmail('');
+      await axios.post('/api/admin/mail-access', { email, discordIds: selected });
+      toast.success(`Access granted to ${selected.length} staff member${selected.length === 1 ? '' : 's'}`);
+      setSelected([]);
+      setQuery('');
+      setPeople([]);
       await load();
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Could not grant mailbox access');
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
+
   const remove = async (grant: Grant) => {
     setSaving(true);
     try {
-      await axios.delete('/api/admin/mail-access', { data: grant });
-      setGrants((current) =>
-        current.filter(
-          (item) => !(item.discordId === grant.discordId && item.email === grant.email),
-        ),
-      );
+      await axios.delete('/api/admin/mail-access', { data: { discordId: grant.discordId, email: grant.email } });
+      setGrants((current) => current.filter((item) => !(item.discordId === grant.discordId && item.email === grant.email)));
       toast.success('Mailbox access removed');
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Could not remove mailbox access');
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
 
   return (
     <div className='space-y-6'>
       <div>
-        <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>
-          Grant mailbox access
-        </h3>
+        <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>Shared mailbox access</h3>
         <p className='mt-1 text-sm text-zinc-500 dark:text-zinc-400'>
-          Give a Discord account access to an existing Parkside email address. A user can have
-          access to multiple addresses, and an address can be shared with multiple users.
+          Select an existing Parkside email address, then add multiple linked staff accounts. Each person retains their own access record.
         </p>
       </div>
-      <form
-        onSubmit={add}
-        className='grid gap-3 rounded-xl border border-zinc-200 p-4 dark:border-white/10 sm:grid-cols-[1fr_1fr_auto]'
-      >
-        <label className='space-y-1 text-xs font-medium text-zinc-500'>
-          Discord user ID
-          <input
-            required
-            inputMode='numeric'
-            pattern='[0-9]{17,20}'
-            value={discordId}
-            onChange={(event) => setDiscordId(event.target.value)}
-            placeholder='Discord ID'
-            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white'
-          />
-        </label>
-        <label className='space-y-1 text-xs font-medium text-zinc-500'>
+
+      <div className='space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-white/10'>
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>
           Mailbox email
-          <input
-            required
-            type='email'
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder='team@parksidestore.cc'
-            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white'
-          />
+          <select value={email} onChange={(event) => setEmail(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 outline-none dark:border-white/10 dark:text-white'>
+            <option value=''>Select an existing mailbox</option>
+            {mailboxes.map((address) => <option key={address} value={address}>{address}</option>)}
+          </select>
         </label>
-        <button
-          disabled={saving}
-          className='mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'
-        >
-          {saving ? (
-            <IconLoader2 className='h-4 w-4 animate-spin' />
-          ) : (
-            <IconPlus className='h-4 w-4' />
-          )}{' '}
-          Grant access
-        </button>
-      </form>
-      <div className='overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10'>
-        <div className='border-b border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white'>
-          Access grants
-        </div>
-        {loading ? (
-          <div className='flex justify-center p-8'>
-            <IconLoader2 className='h-5 w-5 animate-spin text-zinc-400' />
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>
+          Find linked staff
+          <div className='relative'>
+            <IconSearch className='absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400' />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search Roblox or Discord username' className='w-full rounded-lg border border-zinc-200 bg-transparent py-2.5 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white' />
           </div>
-        ) : grants.length === 0 ? (
-          <p className='p-6 text-center text-sm text-zinc-500'>
-            No additional access grants have been created.
-          </p>
-        ) : (
+        </label>
+        {searching && <div className='flex items-center gap-2 text-xs text-zinc-500'><IconLoader2 className='h-4 w-4 animate-spin' /> Searching linked accounts…</div>}
+        {people.length > 0 && (
+          <div className='max-h-72 overflow-y-auto rounded-lg border border-zinc-200 dark:border-white/10'>
+            {people.map((person) => (
+              <label key={person.discordId} className='flex cursor-pointer items-center gap-3 border-b border-zinc-100 px-3 py-2.5 last:border-0 hover:bg-zinc-50 dark:border-white/5 dark:hover:bg-white/5'>
+                <input type='checkbox' checked={selected.includes(person.discordId)} onChange={() => toggle(person.discordId)} className='h-4 w-4 accent-current' />
+                <img src={person.picture} alt='' className='h-9 w-9 rounded-full object-cover' />
+                <span className='min-w-0 flex-1'>
+                  <span className='block truncate text-sm font-medium text-zinc-900 dark:text-white'>{person.username}</span>
+                  <span className='block truncate text-xs text-zinc-500'>@{person.discordUsername} · Discord {person.discordId}</span>
+                  <span className='block truncate text-xs text-zinc-500'>Roblox {person.robloxId || 'Not linked'} · Group rank {person.rankId ?? 'Unavailable'}</span>
+                </span>
+                {selected.includes(person.discordId) && <span className='text-xs font-medium text-primary'>Selected</span>}
+              </label>
+            ))}
+          </div>
+        )}
+        {query.trim().length >= 2 && !searching && people.length === 0 && <p className='text-xs text-zinc-500'>No linked staff accounts matched that search.</p>}
+        {selected.length > 0 && (
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <p className='text-sm text-zinc-500'>{selected.length} staff account{selected.length === 1 ? '' : 's'} selected</p>
+            <button type='button' disabled={saving || !email} onClick={() => void add()} className='inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'>
+              {saving ? <IconLoader2 className='h-4 w-4 animate-spin' /> : <IconUserPlus className='h-4 w-4' />} Grant access
+            </button>
+          </div>
+        )}
+        {selected.length === 0 && <p className='text-xs text-zinc-500'>Search for staff and select one or more accounts.</p>}
+      </div>
+
+      <div className='overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10'>
+        <div className='border-b border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white'>Current shared access</div>
+        {loading ? <div className='flex justify-center p-8'><IconLoader2 className='h-5 w-5 animate-spin text-zinc-400' /></div> :
+          grants.length === 0 ? <p className='p-6 text-center text-sm text-zinc-500'>No shared mailbox access has been configured.</p> :
           <ul className='divide-y divide-zinc-100 dark:divide-white/5'>
             {grants.map((grant) => (
-              <li
-                key={grant.discordId + ':' + grant.email}
-                className='flex items-center gap-3 px-4 py-3'
-              >
-                <div className='h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700'>
-                  <img
-                    src={
-                      grant.avatarUrl ||
-                      `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(grant.discordId) >> 22n) % 6n)}.png`
-                    }
-                    alt=''
-                    className='h-full w-full object-cover'
-                  />
-                </div>
+              <li key={grant.discordId + ':' + grant.email} className='flex items-center gap-3 px-4 py-3'>
+                <img src={grant.avatarUrl || '/images/default-avatar.png'} alt='' className='h-9 w-9 rounded-full object-cover' />
                 <div className='min-w-0 flex-1'>
-                  <p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>
-                    {grant.username || grant.discordId}
-                  </p>
-                  <p className='truncate text-xs text-zinc-500'>
-                    {grant.email} · Discord ID: {grant.discordId}
-                    {grant.suspended ? ' · Suspended' : ''}
-                  </p>
+                  <p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>{grant.username}</p>
+                  <p className='truncate text-xs text-zinc-500'>{grant.email} · {grant.groupRole || 'Staff'} · {grant.discordId}</p>
                 </div>
-                <button
-                  type='button'
-                  disabled={saving}
-                  onClick={() => void remove(grant)}
-                  className='inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400'
-                >
+                <button type='button' disabled={saving} onClick={() => void remove(grant)} className='inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400'>
                   <IconTrash className='h-4 w-4' /> Remove
                 </button>
               </li>
             ))}
-          </ul>
-        )}
+          </ul>}
       </div>
     </div>
   );
