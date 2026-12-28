@@ -12,6 +12,7 @@ async function resolveDiscordId(userId: string | number | bigint): Promise<strin
 }
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // Job listings are workspace-scoped and must never be served from an edge cache.
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   let discordId: string;
   try {
