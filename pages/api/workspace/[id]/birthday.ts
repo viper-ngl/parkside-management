@@ -47,14 +47,14 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
     ) {
       return res.status(400).json({ success: false, error: 'Invalid day or month' });
     }
-    const existingMember = await prisma.workspaceMember.findUnique({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
-      select: { userId: true },
-    });
-    if (!existingMember) {
-      return res.status(403).json({ success: false, error: 'Workspace membership required' });
-    }
     try {
+      const existingMember = await prisma.workspaceMember.findUnique({
+        where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
+        select: { userId: true },
+      });
+      if (!existingMember) {
+        return res.status(403).json({ success: false, error: 'Workspace membership required' });
+      }
       await prisma.workspaceMember.update({
         where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
         data: {
