@@ -13,7 +13,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const workspaceGroupId = Number(id);
   const { name, color, leadUserId } = req.body ?? {};
 
-  if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0 || typeof departmentId !== 'string') {
+  if (
+    !Number.isSafeInteger(workspaceGroupId) ||
+    workspaceGroupId <= 0 ||
+    typeof departmentId !== 'string'
+  ) {
     return res.status(400).json({ error: 'Invalid workspace or department ID' });
   }
 
@@ -114,7 +118,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       });
     }
     if (prismaError?.code === 'P2003') {
-      return res.status(400).json({ error: 'The selected department lead is not a valid workspace member' });
+      return res
+        .status(400)
+        .json({ error: 'The selected department lead is not a valid workspace member' });
     }
     return res.status(500).json({ error: 'Failed to update department' });
   }

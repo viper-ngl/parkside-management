@@ -15,20 +15,20 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   let sessions: any[];
   try {
     sessions = await prisma.wallPost.findMany({
-    where: {
-      workspaceGroupId: parseInt(req.query.id as string),
-    },
-    include: {
-      author: {
-        select: {
-          username: true,
-          picture: true,
+      where: {
+        workspaceGroupId: parseInt(req.query.id as string),
+      },
+      include: {
+        author: {
+          select: {
+            username: true,
+            picture: true,
+          },
         },
       },
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
+      orderBy: {
+        createdAt: 'desc',
+      },
     });
   } catch (error) {
     const prismaError = error as { code?: string; message?: string; meta?: unknown };
@@ -39,7 +39,12 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       meta: prismaError?.meta ?? null,
     });
     if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
-      return res.status(503).json({ success: false, error: 'The workspace database schema is out of date. Apply pending database migrations.' });
+      return res
+        .status(503)
+        .json({
+          success: false,
+          error: 'The workspace database schema is out of date. Apply pending database migrations.',
+        });
     }
     return res.status(500).json({ success: false, error: 'Unable to load the workspace wall.' });
   }
