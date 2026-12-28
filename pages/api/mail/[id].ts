@@ -23,7 +23,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
     if (req.method === 'GET') {
       const result = await mailboxBackendRequest<{ message?: any }>(
         req,
-        `/message?uid=${parsed.uid}&folder=${encodeURIComponent(parsed.folder)}`,
+        `/message?uid=${parsed.uid}&folder=${encodeURIComponent(parsed.folder)}${req.query.email ? `&email=${encodeURIComponent(String(req.query.email))}` : ''}`,
         'GET',
       );
       const item = result.message ?? {};
@@ -57,6 +57,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
         action: req.body.read ? 'read' : 'unread',
         uid: parsed.uid,
         folder: parsed.folder,
+        email: req.body?.email,
       });
       return res.json({ success: true });
     }
