@@ -29,6 +29,17 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
   if (!(await requireOwner(req, res))) return;
   try {
     if (req.method === 'GET') {
+      if (String(req.query.available || '') === '1') {
+        const available = await mailboxBackendRequest<{ mailboxes?: Array<{ email?: string }> }>(
+          req, '/admin/mailboxes', 'GET',
+        );
+        return res.json({
+          success: true,
+          mailboxes: (available.mailboxes || []).map((item) => ({
+            address: item.email || null,
+          })).filter((item) => item.address),
+        });
+      }
       const raw = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
       const query = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
       const result = await mailboxBackendRequest<{ assignments?: Array<any> }>(
