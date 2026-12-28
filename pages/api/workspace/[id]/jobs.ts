@@ -37,10 +37,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   const base = '/jobs/manage';
   const query = '?discord_id=' + encodeURIComponent(discordId);
+  const proxyHeaders = { 'x-management-proxy': 'true' };
 
   try {
     if (req.method === 'GET') {
-      const data = await backendRequest<any>(base + query, 'GET');
+      const data = await backendRequest<any>(base + query, 'GET', undefined, proxyHeaders);
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json(data);
     }
@@ -55,7 +56,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       ) {
         return res.status(400).json({ success: false, error: 'A position title is required.' });
       }
-      const data = await backendRequest<any>(base + query, 'POST', body);
+      const data = await backendRequest<any>(base + query, 'POST', body, proxyHeaders);
       return res.status(200).json(data);
     }
 
@@ -70,6 +71,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         base + '/' + encodeURIComponent(id) + query,
         'PATCH',
         updates,
+        proxyHeaders,
       );
       return res.status(200).json(data);
     }
@@ -79,7 +81,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (!/^(?:\d{1,15}|[a-f0-9]{24})$/i.test(id)) {
         return res.status(400).json({ success: false, error: 'A valid position ID is required.' });
       }
-      await backendRequest<any>(base + '/' + encodeURIComponent(id) + query, 'DELETE');
+      await backendRequest<any>(base + '/' + encodeURIComponent(id) + query, 'DELETE', undefined, proxyHeaders);
       return res.status(200).json({ success: true });
     }
 
