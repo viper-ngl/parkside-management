@@ -14,18 +14,22 @@ export async function mailboxBackendRequest<T>(
     select: { isOwner: true, discordUser: { select: { discordUserId: true } } },
   });
   const discordId = identity?.discordUser?.discordUserId?.toString();
+  const ownerAdminRequest = identity?.isOwner === true && path.startsWith('/admin/');
 
-  if (!discordId) {
+  // Owner-only administration endpoints are authorized by the backend's
+  // owner flag and bot-secret channel, so an unlinked owner can still manage
+  // mailbox assignments. Personal mailbox endpoints still require Discord.
+  if (!discordId && !ownerAdminRequest) {
     const error = new Error('Link your Discord account before using Parkside Mail.');
     (error as Error & { status?: number }).status = 409;
     throw error;
   }
 
-  const ownerQuery = identity?.isOwner
+  const ownerQuery = ownerAdminRequest
     ? (path.includes('?') ? '&' : '?') + 'portal_owner=true'
     : '';
   return backendRequest<T>(`/mail${path}${ownerQuery}`, method, body, {
-    'x-discord-id': discordId,
+    ...(discordId ? { 'x-discord-id': discordId } : {}),
   });
 }
 
