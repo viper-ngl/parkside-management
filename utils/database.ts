@@ -1,6 +1,4 @@
-import { PrismaNeonHttp } from '@prisma/adapter-neon';
-import {
-  PrismaClient,
+import type {
   role,
   workspace,
   user,
@@ -18,22 +16,10 @@ import {
   RoleMember,
   AuthSession,
 } from '@prisma/client';
+import { prisma } from '../lib/prisma';
 
-declare global {
-  var prisma: PrismaClient | undefined;
-}
-
-const adapter = new PrismaNeonHttp(process.env.DATABASE_URL!, {});
-
-const prisma =
-  globalThis.prisma ??
-  new PrismaClient({
-    adapter,
-  });
-
-if (process.env.NODE_ENV !== 'production') {
-  globalThis.prisma = prisma;
-}
+// Keep legacy imports working while sharing the same lazy, Neon-backed client.
+export default prisma;
 
 (BigInt.prototype as any).toJSON = function () {
   return this.toString();
@@ -57,5 +43,3 @@ export type {
   RoleMember,
   AuthSession,
 };
-
-export default prisma;
