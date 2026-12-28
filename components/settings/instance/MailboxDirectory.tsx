@@ -8,7 +8,7 @@ import { toast } from 'react-hot-toast';
 import { hintClass, inputClass, secondaryButtonClass } from './fieldStyles';
 
 type MailboxRow = {
-  userId: string;
+  userId: string;\n  discordId: string;
   username: string;
   picture: string | null;
   address: string | null;
@@ -52,16 +52,16 @@ export default function MailboxDirectory({ enabled }: { enabled: boolean }) {
   }, [load]);
 
   const setSuspended = async (mailbox: MailboxRow, suspended: boolean) => {
-    setSavingId(mailbox.userId);
+    setSavingId(mailbox.discordId);
     try {
       const { data } = await axios.patch('/api/admin/mailboxes', {
-        userId: mailbox.userId,
+        discordId: mailbox.discordId,
         suspended,
       });
       const next = data.mailbox as MailboxRow | undefined;
       setMailboxes((prev) =>
         prev.map((row) =>
-          row.userId === mailbox.userId
+          row.discordId === mailbox.discordId
             ? {
                 ...row,
                 suspended: next?.suspended ?? suspended,
@@ -120,10 +120,10 @@ export default function MailboxDirectory({ enabled }: { enabled: boolean }) {
         ) : (
           <ul className='divide-y divide-zinc-100/80 dark:divide-white/5'>
             {mailboxes.map((mailbox) => {
-              const busy = savingId === mailbox.userId;
+              const busy = savingId === mailbox.discordId;
               return (
                 <li
-                  key={mailbox.userId}
+                  key={mailbox.discordId}
                   className='flex items-center gap-3 px-3 py-2.5'
                 >
                   <div className='h-8 w-8 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700'>
