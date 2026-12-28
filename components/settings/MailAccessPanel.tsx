@@ -1,8 +1,8 @@
 'use client';
 
-import { IconLoader2, IconPlus, IconSearch, IconTrash, IconUserPlus } from '@tabler/icons-react';
+import { IconLoader2, IconSearch, IconTrash, IconUserPlus } from '@tabler/icons-react';
 import axios from 'axios';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
 type Grant = {
@@ -38,7 +38,7 @@ export default function MailAccessPanel() {
     try {
       const [access, assigned] = await Promise.all([
         axios.get('/api/admin/mail-access'),
-        axios.get('/api/admin/mailboxes'),
+        axios.get('/api/admin/mailboxes', { params: { available: 1 } }),
       ]);
       setGrants(Array.isArray(access.data.grants) ? access.data.grants : []);
       const addresses = [
