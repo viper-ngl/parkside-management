@@ -101,11 +101,11 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           return {
             discordId,
             email: entry.email,
-            username: profile?.username || member.discord_name || discordId,
+            username: profile?.user?.username || profile?.username || member.discord_name || discordId,
+            robloxId: profile?.user?.userid?.toString() || null,
+            rankId: profile?.user?.ranks?.[0]?.rankId?.toString() || null,
             groupRole: member.group_role || null,
-            avatarUrl: /^\d{15,20}$/.test(discordId)
-              ? discordAvatarUrl(discordId, profile?.avatar)
-              : null,
+            avatarUrl: profile?.user?.picture || (/^\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
           };
         }),
       );
