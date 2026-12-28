@@ -85,8 +85,7 @@ export default function MailboxDirectory({ enabled }: { enabled: boolean }) {
       <div>
         <h4 className='text-sm font-semibold text-zinc-900 dark:text-white'>Mailbox access</h4>
         <p className='mt-1 text-xs text-zinc-500 dark:text-zinc-400'>
-          Suspend a mailbox to block send and receive for that person without removing their role
-          permission.
+          Suspend a mailbox to block access to the assigned Parkside mailbox without removing the staff account.
         </p>
       </div>
 
@@ -167,7 +166,7 @@ export default function MailboxDirectory({ enabled }: { enabled: boolean }) {
         )}
       </div>
       <p className={hintClass}>
-        Suspended mailboxes stop inbound delivery and block the Mail app for that user.
+        Suspended mailboxes cannot send or receive messages until restored.
       </p>
     </div>
   );
