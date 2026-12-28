@@ -33,6 +33,7 @@ export interface MailSummaryState {
   enabled: boolean;
   suspended: boolean;
   address: string | null;
+  mailboxes: string[];
   unread: number;
 }
 
@@ -42,4 +43,5 @@ export interface SendMailInput {
   subject: string;
   body: string;
   inReplyTo?: string;
+  email?: string;
 }
