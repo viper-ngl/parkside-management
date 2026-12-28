@@ -86,6 +86,29 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       });
       return res.json({ success: true, enabled: true, mailboxes });
     }
+    if (req.method === 'POST') {
+      if (!validateCsrf(req, res))
+        return res.status(403).json({ success: false, error: 'Invalid origin' });
+      const action = String(req.body?.action || 'assign');
+      const discordId = String(req.body?.discordId || '').trim();
+      if (!/^\\d{17,25}$/.test(discordId)) {
+        return res.status(400).json({ success: false, error: 'Select a valid linked Discord account.' });
+      }
+      if (action === 'create') {
+        const username = String(req.body?.username || '').trim().toLowerCase();
+        if (!/^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$/.test(username)) {
+          return res.status(400).json({ success: false, error: 'Enter a valid mailbox username.' });
+        }
+        const result = await mailboxBackendRequest(req, '/admin/create', 'POST', { discordId, username });
+        return res.status(201).json({ success: true, mailbox: result });
+      }
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, error: 'Select a valid existing mailbox.' });
+      }
+      const result = await mailboxBackendRequest(req, '/admin/assign', 'POST', { discordId, email });
+      return res.status(200).json({ success: true, mailbox: result });
+    }
     if (req.method === 'PATCH') {
       if (!validateCsrf(req, res))
         return res.status(403).json({ success: false, error: 'Invalid origin' });
@@ -120,7 +143,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         },
       });
     }
-    res.setHeader('Allow', 'GET, PATCH');
+    res.setHeader('Allow', 'GET, POST, PATCH');
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   } catch (error: any) {
     console.error('[Mail administration] Backend request failed:', {
