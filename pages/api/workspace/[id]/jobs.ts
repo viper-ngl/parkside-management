@@ -81,7 +81,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (!/^(?:\d{1,15}|[a-f0-9]{24})$/i.test(id)) {
         return res.status(400).json({ success: false, error: 'A valid position ID is required.' });
       }
-      await backendRequest<any>(base + '/' + encodeURIComponent(id) + query, 'DELETE', undefined, proxyHeaders);
+      await backendRequest<any>(
+        base + '/' + encodeURIComponent(id) + query,
+        'DELETE',
+        undefined,
+        proxyHeaders,
+      );
       return res.status(200).json({ success: true });
     }
 
