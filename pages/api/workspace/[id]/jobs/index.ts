@@ -1,23 +1,8 @@
 import prisma from '@/utils/database';
-import { backendRequest } from '@/utils/parksideBackend';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 async function resolveDiscordId(userId: string | number | bigint): Promise<string> {
-  try {
-    const linked = await backendRequest<{
-      connection?: { discord_id?: string | number | null } | null;
-    }>('/portal/account-connections/discord/' + encodeURIComponent(String(userId)), 'GET');
-    const value = linked.connection?.discord_id;
-    if (value !== undefined && value !== null && String(value).trim()) {
-      return String(value);
-    }
-  } catch (error) {
-    // Older accounts may still have their Discord connection in the legacy Prisma relation.
-    const status = Number((error as { status?: unknown })?.status);
-    if (!status || status >= 500) throw error;
-  }
-
   const legacy = await prisma.user.findUnique({
     where: { userid: BigInt(userId) },
     select: { discordUser: { select: { discordUserId: true } } },
