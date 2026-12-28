@@ -7,10 +7,7 @@ async function resolveDiscordId(userId: string | number | bigint): Promise<strin
   try {
     const linked = await backendRequest<{
       connection?: { discord_id?: string | number | null } | null;
-    }>(
-      '/portal/account-connections/discord/' + encodeURIComponent(String(userId)),
-      'GET',
-    );
+    }>('/portal/account-connections/discord/' + encodeURIComponent(String(userId)), 'GET');
     const value = linked.connection?.discord_id;
     if (value !== undefined && value !== null && String(value).trim()) {
       return String(value);
