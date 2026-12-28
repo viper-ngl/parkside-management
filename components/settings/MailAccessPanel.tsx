@@ -3,6 +3,7 @@
 import { IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { toast } from 'react-hot-toast';
 
 type Grant = { discordId: string; email: string; suspended: boolean };
@@ -26,7 +27,7 @@ export default function MailAccessPanel() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const add = async (event: React.FormEvent) => {
+  const add = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     try {
