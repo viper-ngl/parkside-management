@@ -60,7 +60,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   const userId = req.auth.userId;
 
   const response = await cache.swr<Data>(
-    `user:${userId}:profile`,
+    `user:${userId}:profile:v2`,
     async () => {
       const robloxKey = `roblox:user:${userId}`;
 
