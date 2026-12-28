@@ -66,6 +66,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
         action: 'delete',
         uid: parsed.uid,
         folder: parsed.folder,
+        email: req.body?.email,
       });
       return res.json({ success: true });
     }
