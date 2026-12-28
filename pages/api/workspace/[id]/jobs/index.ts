@@ -44,7 +44,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
     if (req.method === 'PATCH') {
       const id = String(req.body?.id || '');
-      if (!/^(?:\\d{1,15}|[a-f0-9]{24})$/i.test(id)) {
+      if (!/^(?:\d{1,15}|[a-f0-9]{24})$/i.test(id)) {
         return res.status(400).json({ success: false, error: 'A valid position ID is required.' });
       }
       const { id: ignoredId, ...updates } = req.body;
@@ -58,7 +58,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
     if (req.method === 'DELETE') {
       const id = typeof req.query.id === 'string' ? req.query.id : '';
-      if (!/^(?:\\d{1,15}|[a-f0-9]{24})$/i.test(id)) {
+      if (!/^(?:\d{1,15}|[a-f0-9]{24})$/i.test(id)) {
         return res.status(400).json({ success: false, error: 'A valid position ID is required.' });
       }
       await backendRequest<any>(base + '/' + encodeURIComponent(id) + query, 'DELETE');
