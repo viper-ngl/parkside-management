@@ -5,7 +5,9 @@ import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backe
 import type { NextApiResponse } from 'next';
 
 function robloxAvatarUrl(robloxId: string | null | undefined): string | null {
-  return robloxId ? `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png` : null;
+  return robloxId
+    ? `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png`
+    : null;
 }
 
 function discordAvatarUrl(discordId: string, avatar: string | null | undefined): string {
@@ -68,7 +70,10 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             discordUsername: person.username,
             username: person.user?.username || person.username,
             robloxId: person.user?.userid.toString() || null,
-            picture: person.user?.picture || robloxAvatarUrl(person.user?.userid.toString()) || discordAvatarUrl(person.discordUserId.toString(), person.avatar),
+            picture:
+              person.user?.picture ||
+              robloxAvatarUrl(person.user?.userid.toString()) ||
+              discordAvatarUrl(person.discordUserId.toString(), person.avatar),
             rankId: person.user?.ranks?.[0]?.rankId.toString() || null,
           })),
         });
@@ -92,8 +97,17 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
               discordUserId: { in: ids.filter((id) => /^\d{15,20}$/.test(id)).map(BigInt) },
             },
             select: {
-              discordUserId: true, username: true, avatar: true,
-              user: { select: { userid: true, username: true, picture: true, ranks: { where: { workspaceGroupId: 993201720 }, select: { rankId: true } } } },
+              discordUserId: true,
+              username: true,
+              avatar: true,
+              user: {
+                select: {
+                  userid: true,
+                  username: true,
+                  picture: true,
+                  ranks: { where: { workspaceGroupId: 993201720 }, select: { rankId: true } },
+                },
+              },
             },
           })
         : [];
@@ -105,11 +119,15 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           return {
             discordId,
             email: entry.email,
-            username: profile?.user?.username || profile?.username || member.discord_name || discordId,
+            username:
+              profile?.user?.username || profile?.username || member.discord_name || discordId,
             robloxId: profile?.user?.userid?.toString() || null,
             rankId: profile?.user?.ranks?.[0]?.rankId?.toString() || null,
             groupRole: member.group_role || null,
-            avatarUrl: profile?.user?.picture || robloxAvatarUrl(profile?.user?.userid?.toString()) || (/^\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
+            avatarUrl:
+              profile?.user?.picture ||
+              robloxAvatarUrl(profile?.user?.userid?.toString()) ||
+              (/^\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
           };
         }),
       );
@@ -132,12 +150,10 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         discordIds.length > 100 ||
         discordIds.some((id: string) => !/^\d{17,20}$/.test(id))
       ) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            error: 'Select an existing mailbox and at least one valid Discord account.',
-          });
+        return res.status(400).json({
+          success: false,
+          error: 'Select an existing mailbox and at least one valid Discord account.',
+        });
       }
       const result = await mailboxBackendRequest(req, '/admin/shared', 'POST', {
         email,

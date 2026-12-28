@@ -100,7 +100,11 @@ export default function MailAccessPanel() {
     if (!email || (selected.length === 0 && !department)) return;
     setSaving(true);
     try {
-      await axios.post('/api/admin/mail-access', { email, discordIds: selected, ...(department ? { department } : {}) });
+      await axios.post('/api/admin/mail-access', {
+        email,
+        discordIds: selected,
+        ...(department ? { department } : {}),
+      });
       toast.success(
         `Access granted to ${selected.length} staff member${selected.length === 1 ? '' : 's'}`,
       );
@@ -120,10 +124,18 @@ export default function MailAccessPanel() {
     setSaving(true);
     try {
       if (assignmentMode === 'create') {
-        await axios.post('/api/admin/mailboxes', { action: 'create', discordId: primaryPerson, username: newMailboxName });
+        await axios.post('/api/admin/mailboxes', {
+          action: 'create',
+          discordId: primaryPerson,
+          username: newMailboxName,
+        });
         toast.success('New mailbox created and assigned');
       } else {
-        await axios.post('/api/admin/mailboxes', { action: 'assign', discordId: primaryPerson, email: primaryEmail });
+        await axios.post('/api/admin/mailboxes', {
+          action: 'assign',
+          discordId: primaryPerson,
+          email: primaryEmail,
+        });
         toast.success('Mailbox assigned');
       }
       setPrimaryPerson('');
@@ -131,7 +143,9 @@ export default function MailAccessPanel() {
       await load();
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Could not assign mailbox');
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const remove = async (grant: Grant) => {
@@ -167,36 +181,106 @@ export default function MailAccessPanel() {
 
       <div className='space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-white/10'>
         <div>
-          <h4 className='text-sm font-semibold text-zinc-900 dark:text-white'>Individual mailbox assignment</h4>
-          <p className='mt-1 text-xs text-zinc-500'>Assign one existing email to one staff member, or create a new Parkside address for them.</p>
+          <h4 className='text-sm font-semibold text-zinc-900 dark:text-white'>
+            Individual mailbox assignment
+          </h4>
+          <p className='mt-1 text-xs text-zinc-500'>
+            Assign one existing email to one staff member, or create a new Parkside address for
+            them.
+          </p>
         </div>
         <div className='flex flex-wrap gap-2'>
-          <button type='button' onClick={() => setAssignmentMode('existing')} className={`rounded-lg px-3 py-2 text-xs font-medium ${assignmentMode === 'existing' ? 'bg-primary text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-zinc-300'}`}>Assign existing email</button>
-          <button type='button' onClick={() => setAssignmentMode('create')} className={`rounded-lg px-3 py-2 text-xs font-medium ${assignmentMode === 'create' ? 'bg-primary text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-zinc-300'}`}>Create new email</button>
+          <button
+            type='button'
+            onClick={() => setAssignmentMode('existing')}
+            className={`rounded-lg px-3 py-2 text-xs font-medium ${assignmentMode === 'existing' ? 'bg-primary text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-zinc-300'}`}
+          >
+            Assign existing email
+          </button>
+          <button
+            type='button'
+            onClick={() => setAssignmentMode('create')}
+            className={`rounded-lg px-3 py-2 text-xs font-medium ${assignmentMode === 'create' ? 'bg-primary text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-zinc-300'}`}
+          >
+            Create new email
+          </button>
         </div>
         {assignmentMode === 'existing' ? (
-          <label className='block space-y-1 text-xs font-medium text-zinc-500'>Existing mailbox
-            <select value={primaryEmail} onChange={(event) => setPrimaryEmail(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
+          <label className='block space-y-1 text-xs font-medium text-zinc-500'>
+            Existing mailbox
+            <select
+              value={primaryEmail}
+              onChange={(event) => setPrimaryEmail(event.target.value)}
+              className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'
+            >
               <option value=''>Select an available mailbox</option>
-              {mailboxes.map((address) => <option key={address} value={address}>{address}</option>)}
+              {mailboxes.map((address) => (
+                <option
+                  key={address}
+                  value={address}
+                >
+                  {address}
+                </option>
+              ))}
             </select>
           </label>
         ) : (
-          <label className='block space-y-1 text-xs font-medium text-zinc-500'>New mailbox username
-            <input value={newMailboxName} onChange={(event) => setNewMailboxName(event.target.value)} placeholder='e.g. alex' className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white' />
-            <span className='block text-xs text-zinc-500'>Address will use the configured Parkside mail domain.</span>
+          <label className='block space-y-1 text-xs font-medium text-zinc-500'>
+            New mailbox username
+            <input
+              value={newMailboxName}
+              onChange={(event) => setNewMailboxName(event.target.value)}
+              placeholder='e.g. alex'
+              className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'
+            />
+            <span className='block text-xs text-zinc-500'>
+              Address will use the configured Parkside mail domain.
+            </span>
           </label>
         )}
-        <label className='block space-y-1 text-xs font-medium text-zinc-500'>Search staff account
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search Roblox or Discord username' className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white' />
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>
+          Search staff account
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder='Search Roblox or Discord username'
+            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'
+          />
         </label>
-        <label className='block space-y-1 text-xs font-medium text-zinc-500'>Staff member
-          <select value={primaryPerson} onChange={(event) => setPrimaryPerson(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>
+          Staff member
+          <select
+            value={primaryPerson}
+            onChange={(event) => setPrimaryPerson(event.target.value)}
+            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'
+          >
             <option value=''>Search staff below, then select a result</option>
-            {people.map((person) => <option key={person.discordId} value={person.discordId}>{person.username} (@{person.discordUsername})</option>)}
+            {people.map((person) => (
+              <option
+                key={person.discordId}
+                value={person.discordId}
+              >
+                {person.username} (@{person.discordUsername})
+              </option>
+            ))}
           </select>
         </label>
-        <button type='button' disabled={saving || !primaryPerson || (assignmentMode === 'existing' ? !primaryEmail : !newMailboxName.trim())} onClick={() => void assignPrimary()} className='rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'>{saving ? 'Saving…' : assignmentMode === 'create' ? 'Create and assign mailbox' : 'Assign mailbox'}</button>
+        <button
+          type='button'
+          disabled={
+            saving ||
+            !primaryPerson ||
+            (assignmentMode === 'existing' ? !primaryEmail : !newMailboxName.trim())
+          }
+          onClick={() => void assignPrimary()}
+          className='rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'
+        >
+          {saving
+            ? 'Saving…'
+            : assignmentMode === 'create'
+              ? 'Create and assign mailbox'
+              : 'Assign mailbox'}
+        </button>
       </div>
 
       <div className='space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-white/10'>
@@ -232,7 +316,11 @@ export default function MailAccessPanel() {
         </label>
         <label className='block space-y-1 text-xs font-medium text-zinc-500'>
           Optional department access
-          <select value={department} onChange={(event) => setDepartment(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
+          <select
+            value={department}
+            onChange={(event) => setDepartment(event.target.value)}
+            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'
+          >
             <option value=''>Selected people only</option>
             <option value='Senior Management'>Senior Management</option>
             <option value='Development'>Development</option>
@@ -242,7 +330,10 @@ export default function MailAccessPanel() {
             <option value='Marketing'>Marketing</option>
             <option value='Public Relations'>Public Relations</option>
           </select>
-          <span className='block text-xs text-zinc-500'>Selecting a department grants the mailbox to its eligible members as well as any individually selected people.</span>
+          <span className='block text-xs text-zinc-500'>
+            Selecting a department grants the mailbox to its eligible members as well as any
+            individually selected people.
+          </span>
         </label>
         {searching && (
           <div className='flex items-center gap-2 text-xs text-zinc-500'>
@@ -292,7 +383,8 @@ export default function MailAccessPanel() {
         {(selected.length > 0 || department) && (
           <div className='flex flex-wrap items-center justify-between gap-3'>
             <p className='text-sm text-zinc-500'>
-              {selected.length} individual account{selected.length === 1 ? '' : 's'} selected{department ? ` plus ${department}` : ''}
+              {selected.length} individual account{selected.length === 1 ? '' : 's'} selected
+              {department ? ` plus ${department}` : ''}
             </p>
             <button
               type='button'
@@ -345,7 +437,10 @@ export default function MailAccessPanel() {
                   <p className='truncate text-xs text-zinc-500'>
                     {grant.email} · {grant.groupRole || 'Staff'} · {grant.discordId}
                   </p>
-                  <p className='truncate text-xs text-zinc-500'>Roblox {grant.robloxId || 'Not linked'} · Group rank {grant.rankId || 'Unavailable'}</p>
+                  <p className='truncate text-xs text-zinc-500'>
+                    Roblox {grant.robloxId || 'Not linked'} · Group rank{' '}
+                    {grant.rankId || 'Unavailable'}
+                  </p>
                 </div>
                 <button
                   type='button'

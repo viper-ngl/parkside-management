@@ -5,7 +5,9 @@ import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backe
 import type { NextApiResponse } from 'next';
 
 function robloxAvatarUrl(robloxId: string | null | undefined): string | null {
-  return robloxId ? `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png` : null;
+  return robloxId
+    ? `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png`
+    : null;
 }
 
 function discordAvatarUrl(discordId: string, avatar: string | null | undefined): string {
@@ -35,13 +37,17 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
     if (req.method === 'GET') {
       if (String(req.query.available || '') === '1') {
         const available = await mailboxBackendRequest<{ mailboxes?: Array<{ email?: string }> }>(
-          req, '/admin/mailboxes', 'GET',
+          req,
+          '/admin/mailboxes',
+          'GET',
         );
         return res.json({
           success: true,
-          mailboxes: (available.mailboxes || []).map((item) => ({
-            address: item.email || null,
-          })).filter((item) => item.address),
+          mailboxes: (available.mailboxes || [])
+            .map((item) => ({
+              address: item.email || null,
+            }))
+            .filter((item) => item.address),
         });
       }
       const raw = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
@@ -84,7 +90,10 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             profile?.user?.username ||
             item.roblox_username ||
             discordId,
-          picture: profile?.user?.picture || robloxAvatarUrl(profile?.user?.userid?.toString()) || discordAvatarUrl(discordId, profile?.avatar),
+          picture:
+            profile?.user?.picture ||
+            robloxAvatarUrl(profile?.user?.userid?.toString()) ||
+            discordAvatarUrl(discordId, profile?.avatar),
           address: item.email || null,
           suspended: item.suspended === true,
         };
@@ -107,21 +116,33 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const action = String(req.body?.action || 'assign');
       const discordId = String(req.body?.discordId || '').trim();
       if (!/^\d{17,25}$/.test(discordId)) {
-        return res.status(400).json({ success: false, error: 'Select a valid linked Discord account.' });
+        return res
+          .status(400)
+          .json({ success: false, error: 'Select a valid linked Discord account.' });
       }
       if (action === 'create') {
-        const username = String(req.body?.username || '').trim().toLowerCase();
+        const username = String(req.body?.username || '')
+          .trim()
+          .toLowerCase();
         if (!/^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$/.test(username)) {
           return res.status(400).json({ success: false, error: 'Enter a valid mailbox username.' });
         }
-        const result = await mailboxBackendRequest(req, '/admin/create', 'POST', { discordId, username });
+        const result = await mailboxBackendRequest(req, '/admin/create', 'POST', {
+          discordId,
+          username,
+        });
         return res.status(201).json({ success: true, mailbox: result });
       }
-      const email = String(req.body?.email || '').trim().toLowerCase();
+      const email = String(req.body?.email || '')
+        .trim()
+        .toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ success: false, error: 'Select a valid existing mailbox.' });
       }
-      const result = await mailboxBackendRequest(req, '/admin/assign', 'POST', { discordId, email });
+      const result = await mailboxBackendRequest(req, '/admin/assign', 'POST', {
+        discordId,
+        email,
+      });
       return res.status(200).json({ success: true, mailbox: result });
     }
     if (req.method === 'PATCH') {
@@ -152,7 +173,10 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             String(
               result.discord_name || linked?.user?.username || result.roblox_username || discordId,
             ),
-          picture: linked?.user?.picture || robloxAvatarUrl(linked?.user?.userid?.toString()) || discordAvatarUrl(discordId, linked?.avatar),
+          picture:
+            linked?.user?.picture ||
+            robloxAvatarUrl(linked?.user?.userid?.toString()) ||
+            discordAvatarUrl(discordId, linked?.avatar),
           address: result.email || null,
           suspended: result.suspended === true,
         },
