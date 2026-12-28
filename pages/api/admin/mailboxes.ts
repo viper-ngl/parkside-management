@@ -4,6 +4,15 @@ import prisma from '@/utils/database';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { NextApiResponse } from 'next';
 
+function discordAvatarUrl(discordId: string, avatar: string | null | undefined): string {
+  if (avatar) {
+    const extension = avatar.startsWith('a_') ? 'gif' : 'png';
+    return `https://cdn.discordapp.com/avatars/${discordId}/${avatar}.${extension}?size=128`;
+  }
+  const defaultAvatar = Number((BigInt(discordId) >> 22n) % 6n);
+  return `https://cdn.discordapp.com/embed/avatars/${defaultAvatar}.png`;
+}
+
 async function requireOwner(req: AuthenticatedRequest, res: NextApiResponse) {
   const user = await prisma.user.findUnique({
     where: { userid: req.auth.userId },
@@ -36,7 +45,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             where: { discordUserId: { in: discordIds.map((id) => BigInt(id)) } },
             select: {
               discordUserId: true,
-              user: { select: { userid: true, username: true, picture: true } },
+              username: true,
+              avatar: true,
+              user: { select: { userid: true, username: true } },
             },
           })
         : [];
@@ -46,14 +57,19 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const mailboxes = assignments.flatMap((item) => {
         const discordId = String(item.discord_id || '');
         if (!/^\d{15,25}$/.test(discordId)) return [];
-        const profile = byDiscord.get(discordId)?.user;
+        const profile = byDiscord.get(discordId);
         const row = {
-          // The backend assignment is authoritative even if the linked profile
-          // has not yet been mirrored into the Management database.
-          userId: item.roblox_id || discordId,
+          // Discord is the identity source for mailbox access and profile art.
+          // Keep Roblox username as a readable fallback for older assignments.
+          userId: profile?.user?.userid?.toString() || item.roblox_id || discordId,
           discordId,
-          username: profile?.username || item.roblox_username || item.discord_name || discordId,
-          picture: profile?.picture || null,
+          username:
+            profile?.username ||
+            item.discord_name ||
+            profile?.user?.username ||
+            item.roblox_username ||
+            discordId,
+          picture: discordAvatarUrl(discordId, profile?.avatar),
           address: item.email || null,
           suspended: item.suspended === true,
         };
@@ -80,7 +96,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const linked = await prisma.discordUser.findUnique({
         where: { discordUserId: BigInt(discordId) },
         select: {
-          user: { select: { userid: true, username: true, picture: true } },
+          username: true,
+          avatar: true,
+          user: { select: { userid: true, username: true } },
         },
       });
       const result = await mailboxBackendRequest<any>(req, `/admin/assign/${discordId}`, 'PATCH', {
@@ -92,9 +110,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           discordId,
           userId: linked?.user?.userid.toString() || discordId,
           username:
-            linked?.user?.username ||
-            String(result.roblox_username || result.discord_name || discordId),
-          picture: linked?.user?.picture || null,
+            linked?.username ||
+            String(result.discord_name || linked?.user?.username || result.roblox_username || discordId),
+          picture: discordAvatarUrl(discordId, linked?.avatar),
           address: result.email || null,
           suspended: result.suspended === true,
         },
