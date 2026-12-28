@@ -6,6 +6,7 @@ const INITIAL_STATE: MailSummaryState = {
   enabled: false,
   suspended: false,
   address: null,
+  mailboxes: [],
   unread: 0,
 };
 
