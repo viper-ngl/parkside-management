@@ -12,7 +12,6 @@ import type {
   GetServerSidePropsContext,
   GetServerSidePropsResult,
 } from 'next';
-import zxcvbn from 'zxcvbn';
 
 import { verifyWorkspace } from './security';
 
@@ -26,11 +25,12 @@ if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-p
     throw new Error('SESSION_SECRET must be changed from the default secret in production');
   }
 
-  const strength = zxcvbn(secret);
-
-  if (strength.score < 4) {
+  // A 32-byte random secret is the required minimum. Avoid importing the
+  // large zxcvbn dictionary into every Worker entrypoint just to validate this
+  // environment variable during module initialization.
+  if (Buffer.byteLength(secret, 'utf8') < 32) {
     throw new Error(
-      `SESSION_SECRET is not strong enough. Score: ${strength.score}/4. Please generate a secret using "openssl rand -base64 32".`,
+      'SESSION_SECRET must contain at least 32 bytes. Generate one using "openssl rand -base64 32".',
     );
   }
 }
