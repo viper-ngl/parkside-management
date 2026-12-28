@@ -58,7 +58,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
               discordUserId: true,
               username: true,
               avatar: true,
-              user: { select: { userid: true, username: true } },
+              user: { select: { userid: true, username: true, picture: true } },
             },
           })
         : [];
