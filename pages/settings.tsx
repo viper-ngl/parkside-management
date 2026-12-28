@@ -5,6 +5,7 @@ import EmailPanel from '@/components/account/email-panel';
 import PreferencesPanel from '@/components/account/preferences-panel';
 import ProfilePanel from '@/components/account/profile-panel';
 import SecurityPanel from '@/components/account/security-panel';
+import MailAccessPanel from '@/components/settings/MailAccessPanel';
 import {
   ACCOUNT_PREFERENCES_KEY,
   applyAccountPreferences,
@@ -30,6 +31,7 @@ import {
   IconLink,
   IconMail,
   IconShield,
+  IconUsers,
   IconUser,
   IconX,
 } from '@tabler/icons-react';
@@ -118,7 +120,7 @@ const AccountSettings: NextPage = () => {
   const router = useRouter();
   const oauthConfig = useOAuthConfig();
 
-  const [tab, setTab] = useState<AccountTab>('profile');
+  const [tab, setTab] = useState<string>('profile');
   const [sessions, setSessions] = useState<AccountSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -130,7 +132,8 @@ const AccountSettings: NextPage = () => {
   const [unlinking, setUnlinking] = useState(false);
   const handledQuery = useRef(false);
 
-  const activeTab = TABS.find((item) => item.key === tab) ?? TABS[0];
+  const activeTab = TABS.find((item) => item.key === tab) ?? (tab === 'mail-access' ? { key: 'mail-access', label: 'Mail Access', description: 'Manage shared mailbox permissions for staff.', icon: IconUsers } : TABS[0]);
+  const visibleTabs = login.isOwner ? [...TABS, { key: 'mail-access', label: 'Mail Access', description: 'Manage shared mailbox permissions for staff.', icon: IconUsers }] : TABS;
 
   const fetchSessions = useCallback(async () => {
     setSessionsLoading(true);
@@ -166,7 +169,7 @@ const AccountSettings: NextPage = () => {
 
   useEffect(() => {
     const requested = firstValue(router.query.tab);
-    if (isAccountTab(requested)) setTab(requested);
+    if (isAccountTab(requested) || (requested === 'mail-access' && login.isOwner)) setTab(requested);
   }, [router.query.tab]);
 
   useEffect(() => {
@@ -208,7 +211,7 @@ const AccountSettings: NextPage = () => {
     );
   }, [router, tab]);
 
-  const changeTab = (next: AccountTab) => {
+  const changeTab = (next: string) => {
     setTab(next);
     void router.replace({ pathname: '/settings', query: { tab: next } }, undefined, {
       shallow: true,
@@ -321,6 +324,8 @@ const AccountSettings: NextPage = () => {
     switch (tab) {
       case 'email':
         return <EmailPanel />;
+      case 'mail-access':
+        return login.isOwner ? <MailAccessPanel /> : <ProfilePanel login={login} refreshing={refreshing} onRefresh={refreshProfile} sessionsCount={sessions.length} />;
       case 'connections':
         return (
           <ConnectionsPanel
@@ -381,7 +386,7 @@ const AccountSettings: NextPage = () => {
           <div className='flex flex-col gap-8 lg:flex-row'>
             <div className='w-full flex-shrink-0 lg:w-48'>
               <nav className='space-y-0.5'>
-                {TABS.map(({ key, label, icon: Icon }) => {
+                {visibleTabs.map(({ key, label, icon: Icon }) => {
                   const isActive = tab === key;
 
                   return (
