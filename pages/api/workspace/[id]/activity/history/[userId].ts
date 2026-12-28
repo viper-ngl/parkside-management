@@ -19,7 +19,8 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   const isOwnActivity = BigInt(sessionUserId) === targetUserId;
 
   if (!isOwnActivity) {
-    const user = await prisma.user.findFirst({
+    try {
+      const user = await prisma.user.findFirst({
       where: {
         userid: BigInt(sessionUserId),
       },
@@ -48,8 +49,24 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
 
-    if (!isAdmin && !userRole.permissions?.includes('view_member_profiles')) {
-      return res.status(401).json({ success: false, error: 'Unauthorized' });
+      if (!isAdmin && !userRole.permissions?.includes('view_member_profiles')) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+    } catch (error) {
+      const prismaError = error as { code?: string; message?: string; meta?: unknown };
+      console.error('[Activity History] Permission lookup failed:', {
+        workspaceGroupId,
+        code: prismaError?.code ?? null,
+        message: prismaError?.message ?? String(error),
+        meta: prismaError?.meta ?? null,
+      });
+      if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+        return res.status(503).json({
+          success: false,
+          error: 'The workspace database schema is out of date. Apply pending database migrations.',
+        });
+      }
+      return res.status(500).json({ success: false, error: 'Unable to verify activity permissions.' });
     }
   }
 
