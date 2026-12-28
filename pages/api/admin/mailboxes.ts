@@ -111,7 +111,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           userId: linked?.user?.userid.toString() || discordId,
           username:
             linked?.username ||
-            String(result.discord_name || linked?.user?.username || result.roblox_username || discordId),
+            String(
+              result.discord_name || linked?.user?.username || result.roblox_username || discordId,
+            ),
           picture: discordAvatarUrl(discordId, linked?.avatar),
           address: result.email || null,
           suspended: result.suspended === true,

@@ -141,7 +141,10 @@ export default function MailAccessPanel() {
               >
                 <div className='h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700'>
                   <img
-                    src={grant.avatarUrl || `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(grant.discordId) >> 22n) % 6n)}.png`}
+                    src={
+                      grant.avatarUrl ||
+                      `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(grant.discordId) >> 22n) % 6n)}.png`
+                    }
                     alt=''
                     className='h-full w-full object-cover'
                   />

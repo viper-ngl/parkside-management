@@ -1,7 +1,7 @@
 import MailboxDirectory from '@/components/settings/instance/MailboxDirectory';
+import MailAccessPanel from '@/components/settings/MailAccessPanel';
 import Topbar from '@/components/topbar';
 import { withAuthSsr } from '@/lib/withAuth';
-import MailAccessPanel from '@/components/settings/MailAccessPanel';
 import { IconMail, IconShieldCheck } from '@tabler/icons-react';
 import type { NextPage } from 'next';
 import Head from 'next/head';

@@ -36,7 +36,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             select: { discordUserId: true, username: true, avatar: true },
           })
         : [];
-      const byDiscord = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
+      const byDiscord = new Map(
+        profiles.map((profile) => [profile.discordUserId.toString(), profile]),
+      );
       return res.json({
         success: true,
         grants: grants.map((grant) => {
