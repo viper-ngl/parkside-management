@@ -20,6 +20,11 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (!timezone || typeof timezone !== 'string') {
     return res.status(400).json({ error: 'Invalid timezone' });
   }
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+  } catch {
+    return res.status(400).json({ error: 'Invalid timezone' });
+  }
 
   try {
     const existingMember = await prisma.workspaceMember.findUnique({
@@ -36,7 +41,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     if (!existingMember) {
       return res.status(200).json({ success: true, updated: false, reason: 'Member not found' });
     }
-    if (!existingMember.timezone) {
+    if (existingMember.timezone !== timezone) {
       await prisma.workspaceMember.update({
         where: {
           workspaceGroupId_userId: {
