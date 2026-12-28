@@ -4,6 +4,10 @@ import prisma from '@/utils/database';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { NextApiResponse } from 'next';
 
+function robloxAvatarUrl(robloxId: string | null | undefined): string | null {
+  return robloxId ? `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png` : null;
+}
+
 function discordAvatarUrl(discordId: string, avatar: string | null | undefined): string {
   if (avatar) {
     const extension = avatar.startsWith('a_') ? 'gif' : 'png';
@@ -64,7 +68,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             discordUsername: person.username,
             username: person.user?.username || person.username,
             robloxId: person.user?.userid.toString() || null,
-            picture: person.user?.picture || discordAvatarUrl(person.discordUserId.toString(), person.avatar),
+            picture: person.user?.picture || robloxAvatarUrl(person.user?.userid.toString()) || discordAvatarUrl(person.discordUserId.toString(), person.avatar),
             rankId: person.user?.ranks?.[0]?.rankId.toString() || null,
           })),
         });
@@ -105,7 +109,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             robloxId: profile?.user?.userid?.toString() || null,
             rankId: profile?.user?.ranks?.[0]?.rankId?.toString() || null,
             groupRole: member.group_role || null,
-            avatarUrl: profile?.user?.picture || (/^\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
+            avatarUrl: profile?.user?.picture || robloxAvatarUrl(profile?.user?.userid?.toString()) || (/^\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
           };
         }),
       );
