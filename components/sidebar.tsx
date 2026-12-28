@@ -1,4 +1,3 @@
-import { useMailSummary } from '@/hooks/useMailSummary';
 import { loginState, workspacestate } from '@/state';
 import { highResGroupLogo } from '@/utils/groupLogo';
 import { Menu, Listbox } from '@headlessui/react';
@@ -169,7 +168,6 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const [login, setLogin] = useRecoilState(loginState);
   const [workspace, setWorkspace] = useRecoilState(workspacestate);
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const mail = useMailSummary();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [docsEnabled, setDocsEnabled] = useState(false);
   const [alliesEnabled, setAlliesEnabled] = useState(false);
