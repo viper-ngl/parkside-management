@@ -1,7 +1,6 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import cache from '@/utils/cache';
 import prisma from '@/utils/database';
-import { backendRequest } from '@/utils/parksideBackend';
 import { getUsername, getThumbnail, getDisplayName } from '@/utils/userinfoEngine';
 import type { NextApiResponse } from 'next';
 
@@ -141,56 +140,13 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         },
       });
 
-      let discordConnection: {
-        discord_id: string;
-        discord_username: string;
-        discord_avatar: string | null;
-        bloxlink_roblox_id?: string | null;
-        bloxlink_roblox_username?: string | null;
-        bloxlink_group_role?: string | null;
-        bloxlink_group_rank?: number;
-        bloxlink_status?: string;
-      } | null = null;
-      try {
-        const linked = await backendRequest<{
-          connection: {
-            discord_id: string;
-            discord_username: string;
-            discord_avatar: string | null;
-            bloxlink_roblox_id?: string | null;
-            bloxlink_roblox_username?: string | null;
-            bloxlink_group_role?: string | null;
-            bloxlink_group_rank?: number;
-            bloxlink_status?: string;
-          } | null;
-        }>('/portal/account-connections/discord/' + encodeURIComponent(userId.toString()), 'GET');
-        discordConnection = linked.connection;
-        if (!discordConnection && dbuser?.discordUser) {
-          const legacy = dbuser.discordUser;
-          const migrated = await backendRequest<{
-            connection: {
-              discord_id: string;
-              discord_username: string;
-              discord_avatar: string | null;
-            };
-          }>(
-            '/portal/account-connections/discord/' + encodeURIComponent(userId.toString()),
-            'PUT',
-            {
-              discord_id: legacy.discordUserId.toString(),
-              discord_username: legacy.username,
-              discord_avatar: legacy.avatar || null,
-            },
-          );
-          discordConnection = migrated.connection;
-          console.info(
-            '[Account Connections] Migrated legacy Discord link to Parkside backend:',
-            userId.toString(),
-          );
-        }
-      } catch (error) {
-        console.error('[Account Connections] Backend lookup failed:', error);
-      }
+      const discordConnection = dbuser?.discordUser
+        ? {
+            discord_id: dbuser.discordUser.discordUserId,
+            discord_username: dbuser.discordUser.username,
+            discord_avatar: dbuser.discordUser.avatar,
+          }
+        : null;
 
       const bannedWorkspaceIds = new Set(
         dbuser?.workspaceBans.map((ban) => ban.workspaceGroupId) ?? [],
