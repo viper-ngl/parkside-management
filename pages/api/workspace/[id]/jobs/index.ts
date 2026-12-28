@@ -3,13 +3,46 @@ import { backendRequest } from '@/utils/parksideBackend';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+async function resolveDiscordId(userId: string | number | bigint): Promise<string> {
+  try {
+    const linked = await backendRequest<{
+      connection?: { discord_id?: string | number | null } | null;
+    }>(
+      '/portal/account-connections/discord/' + encodeURIComponent(String(userId)),
+      'GET',
+    );
+    const value = linked.connection?.discord_id;
+    if (value !== undefined && value !== null && String(value).trim()) {
+      return String(value);
+    }
+  } catch (error) {
+    // Older accounts may still have their Discord connection in the legacy Prisma relation.
+    const status = Number((error as { status?: unknown })?.status);
+    if (!status || status >= 500) throw error;
+  }
+
+  const legacy = await prisma.user.findUnique({
+    where: { userid: BigInt(userId) },
+    select: { discordUser: { select: { discordUserId: true } } },
+  });
+  return legacy?.discordUser?.discordUserId?.toString() || '';
+}
+
 async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const discordId = await prisma.user
-    .findUnique({
-      where: { userid: BigInt((req as any).auth.userId) },
-      select: { discordUser: { select: { discordUserId: true } } },
-    })
-    .then((user) => user?.discordUser?.discordUserId?.toString() || '');
+  let discordId: string;
+  try {
+    discordId = await resolveDiscordId((req as any).auth.userId);
+  } catch (error: any) {
+    const status = Number(error?.status) || 502;
+    console.error('[Careers Job Builder] Discord identity lookup failed:', {
+      status,
+      message: error?.message,
+    });
+    return res.status(status).json({
+      success: false,
+      error: 'Unable to verify your linked Discord account right now.',
+    });
+  }
 
   if (!discordId) {
     return res.status(409).json({
@@ -48,6 +81,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         return res.status(400).json({ success: false, error: 'A valid position ID is required.' });
       }
       const { id: ignoredId, ...updates } = req.body;
+      void ignoredId;
       const data = await backendRequest<any>(
         base + '/' + encodeURIComponent(id) + query,
         'PATCH',
