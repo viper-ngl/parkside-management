@@ -11,6 +11,8 @@ type Grant = {
   username: string;
   groupRole?: string | null;
   avatarUrl?: string | null;
+  robloxId?: string | null;
+  rankId?: string | null;
 };
 type Person = {
   discordId: string;
@@ -343,6 +345,7 @@ export default function MailAccessPanel() {
                   <p className='truncate text-xs text-zinc-500'>
                     {grant.email} · {grant.groupRole || 'Staff'} · {grant.discordId}
                   </p>
+                  <p className='truncate text-xs text-zinc-500'>Roblox {grant.robloxId || 'Not linked'} · Group rank {grant.rankId || 'Unavailable'}</p>
                 </div>
                 <button
                   type='button'
