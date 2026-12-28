@@ -21,33 +21,33 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   if (!isOwnActivity) {
     try {
       const user = await prisma.user.findFirst({
-      where: {
-        userid: BigInt(sessionUserId),
-      },
-      include: {
-        roles: {
-          where: {
-            workspaceGroupId: workspaceGroupId,
+        where: {
+          userid: BigInt(sessionUserId),
+        },
+        include: {
+          roles: {
+            where: {
+              workspaceGroupId: workspaceGroupId,
+            },
+          },
+          workspaceMemberships: {
+            where: {
+              workspaceGroupId: workspaceGroupId,
+            },
           },
         },
-        workspaceMemberships: {
-          where: {
-            workspaceGroupId: workspaceGroupId,
-          },
-        },
-      },
-    });
+      });
 
-    if (!user) {
-      return res.status(401).json({ success: false, error: 'Unauthorized' });
-    }
+      if (!user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
 
-    const membership = user.workspaceMemberships[0];
-    const isAdmin = membership?.isAdmin || false;
-    const userRole = user.roles[0];
-    if (!userRole) {
-      return res.status(401).json({ success: false, error: 'Unauthorized' });
-    }
+      const membership = user.workspaceMemberships[0];
+      const isAdmin = membership?.isAdmin || false;
+      const userRole = user.roles[0];
+      if (!userRole) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
 
       if (!isAdmin && !userRole.permissions?.includes('view_member_profiles')) {
         return res.status(401).json({ success: false, error: 'Unauthorized' });
@@ -66,7 +66,9 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
           error: 'The workspace database schema is out of date. Apply pending database migrations.',
         });
       }
-      return res.status(500).json({ success: false, error: 'Unable to verify activity permissions.' });
+      return res
+        .status(500)
+        .json({ success: false, error: 'Unable to verify activity permissions.' });
     }
   }
 
