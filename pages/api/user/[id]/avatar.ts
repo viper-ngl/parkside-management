@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import prisma from '@/utils/database';
 
 const ALLOWED_SIZES = new Set([
   '48x48',
@@ -36,6 +37,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const size = ALLOWED_SIZES.has(candidateSize) ? candidateSize : '180x180';
 
   try {
+    // Reuse the thumbnail already stored by the member sync before calling Roblox.
+    // This avoids turning every avatar render into a live dependency on the thumbnails API.
+    const stored = await prisma.user.findUnique({
+      where: { userid: BigInt(id) },
+      select: { picture: true },
+    }).catch((error) => {
+      console.warn('[Avatar] Could not read stored thumbnail', { id, message: error?.message });
+      return null;
+    });
+    if (stored?.picture) {
+      try {
+        const cachedUrl = new URL(stored.picture);
+        if (cachedUrl.protocol === 'https:' && /(^|\\.)rbxcdn\\.com$/i.test(cachedUrl.hostname)) {
+          res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+          return res.redirect(302, cachedUrl.toString());
+        }
+      } catch {
+        // Ignore invalid cached URLs and resolve a fresh official thumbnail below.
+      }
+    }
+
     const endpoint = new URL('https://thumbnails.roblox.com/v1/users/avatar-headshot');
     endpoint.searchParams.set('userIds', id);
     endpoint.searchParams.set('size', size);
@@ -50,9 +72,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!response.ok) {
       console.error('[Avatar] Roblox thumbnails returned', response.status, 'for user', id);
       return res
-        .status(502)
-        .setHeader('Cache-Control', 'no-store')
-        .end('Avatar provider unavailable');
+        .status(response.status === 404 ? 404 : 503)
+        .setHeader('Cache-Control', 'public, max-age=30')
+        .end('Avatar temporarily unavailable');
     }
 
     const payload = (await response.json()) as {
@@ -79,6 +101,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.redirect(302, imageUrl.toString());
   } catch (error) {
     console.error('[Avatar] Thumbnail lookup failed for user', id, error);
-    return res.status(502).setHeader('Cache-Control', 'no-store').end('Avatar lookup failed');
+    return res.status(503).setHeader('Cache-Control', 'public, max-age=30').end('Avatar lookup temporarily unavailable');
   }
 }
