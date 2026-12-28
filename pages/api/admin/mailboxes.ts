@@ -124,11 +124,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       status: error?.status,
       message: error?.message,
     });
-    return res
-      .status(mailboxErrorStatus(error))
-      .json({
-        success: false,
-        error: error?.message || 'Mail administration is temporarily unavailable.',
-      });
+    return res.status(mailboxErrorStatus(error)).json({
+      success: false,
+      error: error?.message || 'Mail administration is temporarily unavailable.',
+    });
   }
 });

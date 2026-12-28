@@ -49,13 +49,11 @@ export default withPermissionCheck(
         message: error?.message ?? String(error),
       });
       if (error?.code === 'P2021' || error?.code === 'P2022') {
-        return res
-          .status(503)
-          .json({
-            success: false,
-            error: 'The applications database schema is not up to date.',
-            code: error.code,
-          });
+        return res.status(503).json({
+          success: false,
+          error: 'The applications database schema is not up to date.',
+          code: error.code,
+        });
       }
       return res
         .status(503)

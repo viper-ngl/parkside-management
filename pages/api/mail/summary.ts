@@ -44,11 +44,9 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
       status: error?.status,
       message: error?.message,
     });
-    return res
-      .status(mailboxErrorStatus(error))
-      .json({
-        success: false,
-        error: error?.message || 'Parkside Mail is temporarily unavailable.',
-      });
+    return res.status(mailboxErrorStatus(error)).json({
+      success: false,
+      error: error?.message || 'Parkside Mail is temporarily unavailable.',
+    });
   }
 });

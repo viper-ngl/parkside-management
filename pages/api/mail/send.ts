@@ -19,12 +19,10 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
     typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 200) : '';
   const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
   if (!recipients.length || recipients.length > 10 || !subject || !body || body.length > 50000) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: 'Enter valid recipients, a subject, and a message under 50,000 characters.',
-      });
+    return res.status(400).json({
+      success: false,
+      error: 'Enter valid recipients, a subject, and a message under 50,000 characters.',
+    });
   }
   try {
     const result = await mailboxBackendRequest<any>(req, '/send', 'POST', {
