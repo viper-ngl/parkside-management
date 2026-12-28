@@ -6,12 +6,13 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   const workspaceGroupId = parseInt(req.query.id as string, 10);
   if (!workspaceGroupId)
     return res.status(400).json({ success: false, error: 'Invalid workspace id' });
-  const userid = req.auth.userId ? Number(req.auth.userId) : null;
-  if (!userid) return res.status(401).json({ success: false, error: 'Not logged in' });
+  const rawUserId = req.auth.userId;
+  if (!rawUserId) return res.status(401).json({ success: false, error: 'Not logged in' });
+  const userId = BigInt(rawUserId);
 
   if (req.method === 'GET') {
     const member = await prisma.workspaceMember.findUnique({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId: userid } },
+      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
       select: { birthdayDay: true, birthdayMonth: true },
     });
     return res.json({
@@ -29,22 +30,19 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
     ) {
       return res.status(400).json({ success: false, error: 'Invalid day or month' });
     }
-    const now = new Date();
-    await prisma.workspaceMember.upsert({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId: userid } },
-      update: {
+    const existingMember = await prisma.workspaceMember.findUnique({
+      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
+      select: { userId: true },
+    });
+    if (!existingMember) {
+      return res.status(403).json({ success: false, error: 'Workspace membership required' });
+    }
+    await prisma.workspaceMember.update({
+      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
+      data: {
         birthdayDay: day,
         birthdayMonth: month,
         ...(timezone && { timezone }),
-        joinDate: now,
-      },
-      create: {
-        workspaceGroupId,
-        userId: userid,
-        birthdayDay: day,
-        birthdayMonth: month,
-        timezone: timezone || 'UTC',
-        joinDate: now,
       },
     });
     return res.json({ success: true });
