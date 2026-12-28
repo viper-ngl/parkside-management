@@ -15,10 +15,7 @@ let clientPromise: Promise<PrismaClient> | undefined;
 async function getPrismaClient(): Promise<PrismaClient> {
   if (globalForPrisma.prisma) return globalForPrisma.prisma;
 
-  clientPromise ??= Promise.all([
-    import('@prisma/client'),
-    import('@prisma/adapter-neon'),
-  ])
+  clientPromise ??= Promise.all([import('@prisma/client'), import('@prisma/adapter-neon')])
     .then(([{ PrismaClient }, { PrismaNeonHttp }]) => {
       const connectionString = process.env.DATABASE_URL;
 
@@ -54,7 +51,9 @@ function createDelegateProxy(model: string) {
             const method = Reflect.get(delegate, property);
 
             if (typeof method !== 'function') {
-              throw new TypeError(`Prisma delegate method ${String(property)} is unavailable on ${model}.`);
+              throw new TypeError(
+                `Prisma delegate method ${String(property)} is unavailable on ${model}.`,
+              );
             }
 
             return Reflect.apply(method, delegate, args);
@@ -74,9 +73,7 @@ export const prisma = new Proxy({} as PrismaLike, {
       return (...args: unknown[]) =>
         getPrismaClient().then((client) => {
           const member = Reflect.get(client, property, client);
-          return typeof member === 'function'
-            ? Reflect.apply(member, client, args)
-            : member;
+          return typeof member === 'function' ? Reflect.apply(member, client, args) : member;
         });
     }
 
