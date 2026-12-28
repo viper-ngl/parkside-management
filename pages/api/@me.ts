@@ -151,7 +151,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         bloxlink_status?: string;
       } | null = dbuser?.discordUser
         ? {
-            discord_id: dbuser.discordUser.discordUserId,
+            discord_id: dbuser.discordUser.discordUserId.toString(),
             discord_username: dbuser.discordUser.username,
             discord_avatar: dbuser.discordUser.avatar,
           }
