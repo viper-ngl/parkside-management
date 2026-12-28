@@ -1,7 +1,7 @@
 import { withAuth } from '@/lib/withAuth';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
-import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import prisma from '@/utils/database';
+import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 
 export default withAuth(async (req: AuthenticatedRequest, res) => {
   if (req.method !== 'GET')
