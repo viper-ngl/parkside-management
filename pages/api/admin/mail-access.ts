@@ -87,7 +87,10 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             where: {
               discordUserId: { in: ids.filter((id) => /^\d{15,20}$/.test(id)).map(BigInt) },
             },
-            select: {\n              discordUserId: true, username: true, avatar: true,\n              user: { select: { userid: true, username: true, picture: true, ranks: { where: { workspaceGroupId: 993201720 }, select: { rankId: true } } } },\n            },
+            select: {
+              discordUserId: true, username: true, avatar: true,
+              user: { select: { userid: true, username: true, picture: true, ranks: { where: { workspaceGroupId: 993201720 }, select: { rankId: true } } } },
+            },
           })
         : [];
       const byId = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
@@ -115,7 +118,8 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const email = String(req.body?.email || '')
         .trim()
         .toLowerCase();
-      const department = String(req.body?.department || '').trim();\n      const discordIds = Array.isArray(req.body?.discordIds)
+      const department = String(req.body?.department || '').trim();
+      const discordIds = Array.isArray(req.body?.discordIds)
         ? [...new Set(req.body.discordIds.map((id: unknown) => String(id).trim()))]
         : [];
       if (
