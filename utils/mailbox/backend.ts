@@ -1,5 +1,6 @@
 import type { AuthenticatedRequest } from '@/lib/withAuth';
 import prisma from '@/utils/database';
+import { backendRequest } from '@/utils/parksideBackend';
 
 // Mailbox credentials and assignment state remain exclusively in the Parkside backend.
 export async function mailboxBackendRequest<T>(
