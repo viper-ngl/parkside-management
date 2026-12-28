@@ -35,7 +35,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             OR: [
               { username: { contains: q, mode: 'insensitive' } },
               { user: { username: { contains: q, mode: 'insensitive' } } },
-              ...( /^\\d{15,20}$/.test(q) ? [{ discordUserId: BigInt(q) }] : []),
+              ...(/^\\d{15,20}$/.test(q) ? [{ discordUserId: BigInt(q) }] : []),
             ],
           },
           take: 30,
@@ -70,52 +70,89 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         });
       }
 
-      const result = await mailboxBackendRequest<{ shared?: Array<{ email: string; members: Array<{ discord_id: string; discord_name?: string; group_role?: string }> }> }>(
-        req, '/admin/shared', 'GET',
-      );
+      const result = await mailboxBackendRequest<{
+        shared?: Array<{
+          email: string;
+          members: Array<{ discord_id: string; discord_name?: string; group_role?: string }>;
+        }>;
+      }>(req, '/admin/shared', 'GET');
       const shared = result.shared ?? [];
-      const ids = [...new Set(shared.flatMap((entry) => entry.members.map((member) => String(member.discord_id))))];
-      const profiles = ids.length ? await prisma.discordUser.findMany({
-        where: { discordUserId: { in: ids.filter((id) => /^\\d{15,20}$/.test(id)).map(BigInt) } },
-        select: { discordUserId: true, username: true, avatar: true },
-      }) : [];
+      const ids = [
+        ...new Set(
+          shared.flatMap((entry) => entry.members.map((member) => String(member.discord_id))),
+        ),
+      ];
+      const profiles = ids.length
+        ? await prisma.discordUser.findMany({
+            where: {
+              discordUserId: { in: ids.filter((id) => /^\\d{15,20}$/.test(id)).map(BigInt) },
+            },
+            select: { discordUserId: true, username: true, avatar: true },
+          })
+        : [];
       const byId = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
-      const grants = shared.flatMap((entry) => entry.members.map((member) => {
-        const discordId = String(member.discord_id);
-        const profile = byId.get(discordId);
-        return {
-          discordId,
-          email: entry.email,
-          username: profile?.username || member.discord_name || discordId,
-          groupRole: member.group_role || null,
-          avatarUrl: /^\\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null,
-        };
-      }));
+      const grants = shared.flatMap((entry) =>
+        entry.members.map((member) => {
+          const discordId = String(member.discord_id);
+          const profile = byId.get(discordId);
+          return {
+            discordId,
+            email: entry.email,
+            username: profile?.username || member.discord_name || discordId,
+            groupRole: member.group_role || null,
+            avatarUrl: /^\\d{15,20}$/.test(discordId)
+              ? discordAvatarUrl(discordId, profile?.avatar)
+              : null,
+          };
+        }),
+      );
       return res.json({ success: true, grants });
     }
 
     if (req.method === 'POST') {
-      if (!validateCsrf(req, res)) return res.status(403).json({ success: false, error: 'Invalid origin' });
-      const email = String(req.body?.email || '').trim().toLowerCase();
+      if (!validateCsrf(req, res))
+        return res.status(403).json({ success: false, error: 'Invalid origin' });
+      const email = String(req.body?.email || '')
+        .trim()
+        .toLowerCase();
       const discordIds = Array.isArray(req.body?.discordIds)
         ? [...new Set(req.body.discordIds.map((id: unknown) => String(id).trim()))]
         : [];
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !discordIds.length || discordIds.length > 100 ||
-          discordIds.some((id: string) => !/^\\d{17,20}$/.test(id))) {
-        return res.status(400).json({ success: false, error: 'Select an existing mailbox and at least one valid Discord account.' });
+      if (
+        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+        !discordIds.length ||
+        discordIds.length > 100 ||
+        discordIds.some((id: string) => !/^\\d{17,20}$/.test(id))
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            error: 'Select an existing mailbox and at least one valid Discord account.',
+          });
       }
-      const result = await mailboxBackendRequest(req, '/admin/shared', 'POST', { email, discordIds });
+      const result = await mailboxBackendRequest(req, '/admin/shared', 'POST', {
+        email,
+        discordIds,
+      });
       return res.json({ success: true, access: result });
     }
 
     if (req.method === 'DELETE') {
-      if (!validateCsrf(req, res)) return res.status(403).json({ success: false, error: 'Invalid origin' });
-      const email = String(req.body?.email || '').trim().toLowerCase();
+      if (!validateCsrf(req, res))
+        return res.status(403).json({ success: false, error: 'Invalid origin' });
+      const email = String(req.body?.email || '')
+        .trim()
+        .toLowerCase();
       const discordId = String(req.body?.discordId || '').trim();
       if (!/^\\d{17,20}$/.test(discordId) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
         return res.status(400).json({ success: false, error: 'Invalid mailbox access record.' });
       }
-      await mailboxBackendRequest(req, `/admin/shared/${encodeURIComponent(email)}/${discordId}`, 'DELETE');
+      await mailboxBackendRequest(
+        req,
+        `/admin/shared/${encodeURIComponent(email)}/${discordId}`,
+        'DELETE',
+      );
       return res.json({ success: true });
     }
 
@@ -123,10 +160,13 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   } catch (error: any) {
     console.error('[Mail access administration] Backend request failed:', {
-      method: req.method, status: error?.status, message: error?.message,
+      method: req.method,
+      status: error?.status,
+      message: error?.message,
     });
     return res.status(mailboxErrorStatus(error)).json({
-      success: false, error: error?.message || 'Mail access is temporarily unavailable.',
+      success: false,
+      error: error?.message || 'Mail access is temporarily unavailable.',
     });
   }
 });
