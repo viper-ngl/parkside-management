@@ -261,7 +261,9 @@ const JobsBuilder: pageWithLayout = () => {
         method: editingId ? 'PATCH' : 'POST',
         data: body,
       });
-      toast.success(editingId ? 'Position updated and synced to Careers.' : 'Position published to Careers.');
+      toast.success(
+        editingId ? 'Position updated and synced to Careers.' : 'Position published to Careers.',
+      );
       resetForm();
       await loadJobs();
     } catch (error: any) {
@@ -338,7 +340,12 @@ const JobsBuilder: pageWithLayout = () => {
         </div>
         <div className={panelClass}>
           <p className='text-xs text-zinc-500'>Destination</p>
-          <a href='https://parksidestore.cc/careers' target='_blank' rel='noreferrer' className='mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline'>
+          <a
+            href='https://parksidestore.cc/careers'
+            target='_blank'
+            rel='noreferrer'
+            className='mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline'
+          >
             Parkside Careers <IconExternalLink size={14} />
           </a>
         </div>
@@ -351,10 +358,16 @@ const JobsBuilder: pageWithLayout = () => {
               <h2 className='text-base font-semibold text-zinc-900 dark:text-white'>
                 {editingId ? 'Edit position' : 'Create a position'}
               </h2>
-              <p className='mt-1 text-xs text-zinc-500'>Changes are written to the same Careers service used by the public website.</p>
+              <p className='mt-1 text-xs text-zinc-500'>
+                Changes are written to the same Careers service used by the public website.
+              </p>
             </div>
             {editingId && (
-              <button type='button' onClick={resetForm} className='inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs dark:border-zinc-700'>
+              <button
+                type='button'
+                onClick={resetForm}
+                className='inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs dark:border-zinc-700'
+              >
                 <IconX size={14} /> Cancel
               </button>
             )}
@@ -363,90 +376,301 @@ const JobsBuilder: pageWithLayout = () => {
           <div className='space-y-4'>
             <div>
               <label className={labelClass}>Position title</label>
-              <input className={fieldClass} value={form.title} maxLength={120} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder='e.g. Customer Support Agent' />
+              <input
+                className={fieldClass}
+                value={form.title}
+                maxLength={120}
+                onChange={(event) => setForm({ ...form, title: event.target.value })}
+                placeholder='e.g. Customer Support Agent'
+              />
             </div>
             <div>
               <label className={labelClass}>Department</label>
-              <select className={fieldClass} value={form.department} onChange={(event) => setForm({ ...form, department: event.target.value })}>
-                {['Human Resources', 'Customer Relations', 'Operations', 'Marketing', 'Public Relations', 'Corporate Affairs', 'General'].map((department) => <option key={department}>{department}</option>)}
+              <select
+                className={fieldClass}
+                value={form.department}
+                onChange={(event) => setForm({ ...form, department: event.target.value })}
+              >
+                {[
+                  'Human Resources',
+                  'Customer Relations',
+                  'Operations',
+                  'Marketing',
+                  'Public Relations',
+                  'Corporate Affairs',
+                  'General',
+                ].map((department) => (
+                  <option key={department}>{department}</option>
+                ))}
               </select>
             </div>
             <div>
               <label className={labelClass}>Position description</label>
-              <textarea className={fieldClass} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder='Describe the position and its responsibilities.' />
+              <textarea
+                className={fieldClass}
+                rows={4}
+                value={form.description}
+                onChange={(event) => setForm({ ...form, description: event.target.value })}
+                placeholder='Describe the position and its responsibilities.'
+              />
             </div>
             <div>
               <label className={labelClass}>Minimum Roblox group rank</label>
-              <input className={fieldClass} type='number' min={0} value={form.minRank} onChange={(event) => setForm({ ...form, minRank: event.target.value })} />
+              <input
+                className={fieldClass}
+                type='number'
+                min={0}
+                value={form.minRank}
+                onChange={(event) => setForm({ ...form, minRank: event.target.value })}
+              />
             </div>
 
             <div className='border-t border-zinc-100 pt-4 dark:border-zinc-800'>
               <div className='mb-2 flex items-center justify-between'>
                 <div>
-                  <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>Requirements</h3>
-                  <p className='text-xs text-zinc-500'>List qualifications applicants should meet.</p>
+                  <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>
+                    Requirements
+                  </h3>
+                  <p className='text-xs text-zinc-500'>
+                    List qualifications applicants should meet.
+                  </p>
                 </div>
               </div>
               <div className='flex gap-2'>
-                <input className={fieldClass} value={requirementInput} onChange={(event) => setRequirementInput(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), addRequirement())} placeholder='Add a requirement' />
-                <button type='button' onClick={addRequirement} className='inline-flex shrink-0 items-center gap-1 rounded-xl bg-zinc-100 px-3 text-sm font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'><IconPlus size={15} /> Add</button>
+                <input
+                  className={fieldClass}
+                  value={requirementInput}
+                  onChange={(event) => setRequirementInput(event.target.value)}
+                  onKeyDown={(event) =>
+                    event.key === 'Enter' && (event.preventDefault(), addRequirement())
+                  }
+                  placeholder='Add a requirement'
+                />
+                <button
+                  type='button'
+                  onClick={addRequirement}
+                  className='inline-flex shrink-0 items-center gap-1 rounded-xl bg-zinc-100 px-3 text-sm font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                >
+                  <IconPlus size={15} /> Add
+                </button>
               </div>
-              {requirements.length > 0 && <ul className='mt-3 space-y-2'>{requirements.map((requirement, index) => <li key={index} className='flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm dark:bg-zinc-800/60'><span>{requirement}</span><button type='button' onClick={() => setRequirements((current) => current.filter((_, itemIndex) => itemIndex !== index))} className='text-zinc-400 hover:text-red-500' aria-label='Remove requirement'><IconX size={15} /></button></li>)}</ul>}
+              {requirements.length > 0 && (
+                <ul className='mt-3 space-y-2'>
+                  {requirements.map((requirement, index) => (
+                    <li
+                      key={index}
+                      className='flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm dark:bg-zinc-800/60'
+                    >
+                      <span>{requirement}</span>
+                      <button
+                        type='button'
+                        onClick={() =>
+                          setRequirements((current) =>
+                            current.filter((_, itemIndex) => itemIndex !== index),
+                          )
+                        }
+                        className='text-zinc-400 hover:text-red-500'
+                        aria-label='Remove requirement'
+                      >
+                        <IconX size={15} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className='border-t border-zinc-100 pt-4 dark:border-zinc-800'>
               <div className='mb-3 flex items-center justify-between'>
                 <div>
-                  <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>Application questions</h3>
-                  <p className='text-xs text-zinc-500'>Each question is scored from 1 to 100 points. The default is 5.</p>
+                  <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>
+                    Application questions
+                  </h3>
+                  <p className='text-xs text-zinc-500'>
+                    Each question is scored from 1 to 100 points. The default is 5.
+                  </p>
                 </div>
                 <span className='text-xs text-zinc-400'>{questions.length} questions</span>
               </div>
               <div className='mb-3 flex flex-wrap gap-2'>
-                {([{ type: 'text', label: 'Short answer' }, { type: 'paragraph', label: 'Paragraph' }, { type: 'multiple', label: 'Multiple choice' }, { type: 'yesno', label: 'Yes / No' }] as const).map((item) => (
-                  <button key={item.type} type='button' onClick={() => setQuestions((current) => [...current, emptyQuestion(item.type)])} className='rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-primary/40 hover:text-primary dark:border-zinc-700 dark:text-zinc-300'>+ {item.label}</button>
+                {(
+                  [
+                    { type: 'text', label: 'Short answer' },
+                    { type: 'paragraph', label: 'Paragraph' },
+                    { type: 'multiple', label: 'Multiple choice' },
+                    { type: 'yesno', label: 'Yes / No' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.type}
+                    type='button'
+                    onClick={() =>
+                      setQuestions((current) => [...current, emptyQuestion(item.type)])
+                    }
+                    className='rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-primary/40 hover:text-primary dark:border-zinc-700 dark:text-zinc-300'
+                  >
+                    + {item.label}
+                  </button>
                 ))}
               </div>
               <div className='space-y-3'>
                 {questions.map((question, index) => (
-                  <div key={index} className='rounded-xl border border-zinc-200 p-3 dark:border-zinc-700'>
+                  <div
+                    key={index}
+                    className='rounded-xl border border-zinc-200 p-3 dark:border-zinc-700'
+                  >
                     <div className='mb-3 flex items-center justify-between'>
-                      <span className='text-xs font-semibold text-zinc-500'>Question {index + 1}</span>
-                      <button type='button' onClick={() => setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index))} className='text-zinc-400 hover:text-red-500' aria-label='Remove question'><IconTrash size={15} /></button>
+                      <span className='text-xs font-semibold text-zinc-500'>
+                        Question {index + 1}
+                      </span>
+                      <button
+                        type='button'
+                        onClick={() =>
+                          setQuestions((current) =>
+                            current.filter((_, itemIndex) => itemIndex !== index),
+                          )
+                        }
+                        className='text-zinc-400 hover:text-red-500'
+                        aria-label='Remove question'
+                      >
+                        <IconTrash size={15} />
+                      </button>
                     </div>
-                    <input className={fieldClass} value={question.text} onChange={(event) => updateQuestion(index, { text: event.target.value })} placeholder='Enter the application question' />
+                    <input
+                      className={fieldClass}
+                      value={question.text}
+                      onChange={(event) => updateQuestion(index, { text: event.target.value })}
+                      placeholder='Enter the application question'
+                    />
                     {question.type === 'multiple' && (
                       <div className='mt-3 space-y-2'>
                         {question.choices.map((choice, choiceIndex) => (
-                          <div key={choiceIndex} className='flex gap-2'>
-                            <input className={fieldClass} value={choice} onChange={(event) => updateQuestion(index, { choices: question.choices.map((item, itemIndex) => itemIndex === choiceIndex ? event.target.value : item) })} placeholder={`Option ${choiceIndex + 1}`} />
-                            <button type='button' onClick={() => updateQuestion(index, { choices: question.choices.filter((_, itemIndex) => itemIndex !== choiceIndex) })} className='px-2 text-zinc-400 hover:text-red-500' aria-label='Remove option'><IconX size={15} /></button>
+                          <div
+                            key={choiceIndex}
+                            className='flex gap-2'
+                          >
+                            <input
+                              className={fieldClass}
+                              value={choice}
+                              onChange={(event) =>
+                                updateQuestion(index, {
+                                  choices: question.choices.map((item, itemIndex) =>
+                                    itemIndex === choiceIndex ? event.target.value : item,
+                                  ),
+                                })
+                              }
+                              placeholder={`Option ${choiceIndex + 1}`}
+                            />
+                            <button
+                              type='button'
+                              onClick={() =>
+                                updateQuestion(index, {
+                                  choices: question.choices.filter(
+                                    (_, itemIndex) => itemIndex !== choiceIndex,
+                                  ),
+                                })
+                              }
+                              className='px-2 text-zinc-400 hover:text-red-500'
+                              aria-label='Remove option'
+                            >
+                              <IconX size={15} />
+                            </button>
                           </div>
                         ))}
-                        <button type='button' onClick={() => updateQuestion(index, { choices: [...question.choices, ''] })} className='text-xs font-medium text-primary'>+ Add option</button>
+                        <button
+                          type='button'
+                          onClick={() =>
+                            updateQuestion(index, { choices: [...question.choices, ''] })
+                          }
+                          className='text-xs font-medium text-primary'
+                        >
+                          + Add option
+                        </button>
                       </div>
                     )}
                     <div className='mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2'>
-                      <label className='flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300'><input type='checkbox' checked={question.required} onChange={(event) => updateQuestion(index, { required: event.target.checked })} /> Required question</label>
-                      <label className='text-xs text-zinc-500'>Maximum points<input className={`${fieldClass} mt-1`} type='number' min={1} max={100} value={question.points} onChange={(event) => updateQuestion(index, { points: Math.min(100, Math.max(1, Number(event.target.value) || 5)) })} /></label>
+                      <label className='flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300'>
+                        <input
+                          type='checkbox'
+                          checked={question.required}
+                          onChange={(event) =>
+                            updateQuestion(index, { required: event.target.checked })
+                          }
+                        />{' '}
+                        Required question
+                      </label>
+                      <label className='text-xs text-zinc-500'>
+                        Maximum points
+                        <input
+                          className={`${fieldClass} mt-1`}
+                          type='number'
+                          min={1}
+                          max={100}
+                          value={question.points}
+                          onChange={(event) =>
+                            updateQuestion(index, {
+                              points: Math.min(100, Math.max(1, Number(event.target.value) || 5)),
+                            })
+                          }
+                        />
+                      </label>
                     </div>
                   </div>
                 ))}
-                {questions.length === 0 && <p className='rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-xs text-zinc-500 dark:border-zinc-700'>Add at least one question to publish this position.</p>}
+                {questions.length === 0 && (
+                  <p className='rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-xs text-zinc-500 dark:border-zinc-700'>
+                    Add at least one question to publish this position.
+                  </p>
+                )}
               </div>
             </div>
 
             <div className='border-t border-zinc-100 pt-4 dark:border-zinc-800'>
-              <label className='flex items-center gap-2 text-sm font-medium text-zinc-800 dark:text-zinc-200'><input type='checkbox' checked={form.autoClose} onChange={(event) => setForm({ ...form, autoClose: event.target.checked })} /> Automatically close applications</label>
-              {form.autoClose && <div className='mt-3'><label className={labelClass}>Close date and time (New York)</label><input className={fieldClass} type='datetime-local' value={form.closeAt} onChange={(event) => setForm({ ...form, closeAt: event.target.value })} /></div>}
+              <label className='flex items-center gap-2 text-sm font-medium text-zinc-800 dark:text-zinc-200'>
+                <input
+                  type='checkbox'
+                  checked={form.autoClose}
+                  onChange={(event) => setForm({ ...form, autoClose: event.target.checked })}
+                />{' '}
+                Automatically close applications
+              </label>
+              {form.autoClose && (
+                <div className='mt-3'>
+                  <label className={labelClass}>Close date and time (New York)</label>
+                  <input
+                    className={fieldClass}
+                    type='datetime-local'
+                    value={form.closeAt}
+                    onChange={(event) => setForm({ ...form, closeAt: event.target.value })}
+                  />
+                </div>
+              )}
             </div>
 
             <div className='flex flex-wrap gap-2 pt-1'>
-              <button type='button' onClick={() => void saveJob()} disabled={saving} className='inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50'>
-                {saving ? <IconLoader2 size={16} className='animate-spin' /> : <IconCheck size={16} />}
+              <button
+                type='button'
+                onClick={() => void saveJob()}
+                disabled={saving}
+                className='inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50'
+              >
+                {saving ? (
+                  <IconLoader2
+                    size={16}
+                    className='animate-spin'
+                  />
+                ) : (
+                  <IconCheck size={16} />
+                )}
                 {saving ? 'Saving…' : editingId ? 'Save changes' : 'Publish position'}
               </button>
-              <button type='button' onClick={resetForm} className='rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300'>Clear form</button>
+              <button
+                type='button'
+                onClick={resetForm}
+                className='rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300'
+              >
+                Clear form
+              </button>
             </div>
           </div>
         </section>
@@ -454,18 +678,37 @@ const JobsBuilder: pageWithLayout = () => {
         <section className={panelClass}>
           <div className='mb-4 flex items-center justify-between gap-3'>
             <div>
-              <h2 className='text-base font-semibold text-zinc-900 dark:text-white'>Published positions</h2>
-              <p className='mt-1 text-xs text-zinc-500'>These listings are served on parksidestore.cc/careers.</p>
+              <h2 className='text-base font-semibold text-zinc-900 dark:text-white'>
+                Published positions
+              </h2>
+              <p className='mt-1 text-xs text-zinc-500'>
+                These listings are served on parksidestore.cc/careers.
+              </p>
             </div>
-            <span className='rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'>{jobs.length}</span>
+            <span className='rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'>
+              {jobs.length}
+            </span>
           </div>
           {loading ? (
-            <div className='flex items-center justify-center gap-2 py-10 text-sm text-zinc-500'><IconLoader2 className='animate-spin' size={17} /> Loading positions…</div>
+            <div className='flex items-center justify-center gap-2 py-10 text-sm text-zinc-500'>
+              <IconLoader2
+                className='animate-spin'
+                size={17}
+              />{' '}
+              Loading positions…
+            </div>
           ) : jobs.length === 0 ? (
             <div className='rounded-xl border border-dashed border-zinc-300 px-4 py-10 text-center dark:border-zinc-700'>
-              <IconBriefcase className='mx-auto mb-2 text-zinc-400' size={22} />
-              <p className='text-sm font-medium text-zinc-700 dark:text-zinc-200'>No positions published</p>
-              <p className='mt-1 text-xs text-zinc-500'>Create your first position using the builder.</p>
+              <IconBriefcase
+                className='mx-auto mb-2 text-zinc-400'
+                size={22}
+              />
+              <p className='text-sm font-medium text-zinc-700 dark:text-zinc-200'>
+                No positions published
+              </p>
+              <p className='mt-1 text-xs text-zinc-500'>
+                Create your first position using the builder.
+              </p>
             </div>
           ) : (
             <div className='space-y-3'>
@@ -473,20 +716,50 @@ const JobsBuilder: pageWithLayout = () => {
                 const id = jobId(job);
                 const active = job.active !== false;
                 return (
-                  <article key={id} className='rounded-xl border border-zinc-200 p-3.5 dark:border-zinc-700'>
+                  <article
+                    key={id}
+                    className='rounded-xl border border-zinc-200 p-3.5 dark:border-zinc-700'
+                  >
                     <div className='flex items-start justify-between gap-3'>
                       <div className='min-w-0'>
-                        <h3 className='truncate text-sm font-semibold text-zinc-900 dark:text-white'>{job.title || 'Untitled position'}</h3>
+                        <h3 className='truncate text-sm font-semibold text-zinc-900 dark:text-white'>
+                          {job.title || 'Untitled position'}
+                        </h3>
                         <p className='mt-1 text-xs text-zinc-500'>{job.department || 'General'}</p>
-                        <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${active ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800'}`}>{active ? 'Published' : 'Closed'}</span>
+                        <span
+                          className={`mt-2 inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${active ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800'}`}
+                        >
+                          {active ? 'Published' : 'Closed'}
+                        </span>
                       </div>
                       <div className='flex shrink-0 gap-1'>
-                        <button type='button' onClick={() => editJob(job)} className='rounded-lg border border-zinc-200 px-2.5 py-2 text-xs font-medium dark:border-zinc-700'>Edit</button>
-                        <button type='button' onClick={() => void toggleJob(job)} className='rounded-lg border border-zinc-200 px-2.5 py-2 text-xs font-medium dark:border-zinc-700'>{active ? 'Close' : 'Reopen'}</button>
-                        <button type='button' disabled={deleting === id} onClick={() => void deleteJob(job)} className='rounded-lg border border-red-200 px-2.5 py-2 text-xs font-medium text-red-600 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400'>{deleting === id ? '…' : 'Delete'}</button>
+                        <button
+                          type='button'
+                          onClick={() => editJob(job)}
+                          className='rounded-lg border border-zinc-200 px-2.5 py-2 text-xs font-medium dark:border-zinc-700'
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type='button'
+                          onClick={() => void toggleJob(job)}
+                          className='rounded-lg border border-zinc-200 px-2.5 py-2 text-xs font-medium dark:border-zinc-700'
+                        >
+                          {active ? 'Close' : 'Reopen'}
+                        </button>
+                        <button
+                          type='button'
+                          disabled={deleting === id}
+                          onClick={() => void deleteJob(job)}
+                          className='rounded-lg border border-red-200 px-2.5 py-2 text-xs font-medium text-red-600 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400'
+                        >
+                          {deleting === id ? '…' : 'Delete'}
+                        </button>
                       </div>
                     </div>
-                    <p className='mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-500'>{job.description || 'No description provided.'}</p>
+                    <p className='mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-500'>
+                      {job.description || 'No description provided.'}
+                    </p>
                   </article>
                 );
               })}

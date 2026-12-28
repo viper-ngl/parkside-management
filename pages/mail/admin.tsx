@@ -1,10 +1,10 @@
 import EmailSettings, { type EmailSettingsHandle } from '@/components/settings/instance/email';
 import Topbar from '@/components/topbar';
 import { withAuthSsr } from '@/lib/withAuth';
+import { IconLoader2, IconMail, IconShieldCheck } from '@tabler/icons-react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
 import { useRef, useState } from 'react';
-import { IconLoader2, IconMail, IconShieldCheck } from '@tabler/icons-react';
 
 export const getServerSideProps = withAuthSsr(async ({ req }) => {
   if (!req.auth.session?.user?.isOwner) {
@@ -47,7 +47,8 @@ const MailAdministration: NextPage = () => {
                 <IconMail size={23} /> Mail system
               </h1>
               <p className='mt-1 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400'>
-                Configure Parkside email delivery, mailbox domains, inbound webhooks and staff mailbox access.
+                Configure Parkside email delivery, mailbox domains, inbound webhooks and staff
+                mailbox access.
               </p>
             </div>
             <button
@@ -56,7 +57,12 @@ const MailAdministration: NextPage = () => {
               disabled={!dirty || locked || saving}
               className='inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45'
             >
-              {saving ? <IconLoader2 size={16} className='animate-spin' /> : null}
+              {saving ? (
+                <IconLoader2
+                  size={16}
+                  className='animate-spin'
+                />
+              ) : null}
               {saving ? 'Saving…' : 'Save changes'}
             </button>
           </div>
