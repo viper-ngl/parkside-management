@@ -11,15 +11,29 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   const userId = BigInt(rawUserId);
 
   if (req.method === 'GET') {
-    const member = await prisma.workspaceMember.findUnique({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
-      select: { birthdayDay: true, birthdayMonth: true },
-    });
-    return res.json({
-      success: true,
-      birthdayDay: member?.birthdayDay ?? null,
-      birthdayMonth: member?.birthdayMonth ?? null,
-    });
+    try {
+      const member = await prisma.workspaceMember.findUnique({
+        where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
+        select: { birthdayDay: true, birthdayMonth: true },
+      });
+      return res.json({
+        success: true,
+        birthdayDay: member?.birthdayDay ?? null,
+        birthdayMonth: member?.birthdayMonth ?? null,
+      });
+    } catch (error) {
+      const prismaError = error as { code?: string; message?: string; meta?: unknown };
+      console.error('[Workspace Birthday] Read failed:', {
+        workspaceGroupId,
+        code: prismaError?.code ?? null,
+        message: prismaError?.message ?? String(error),
+        meta: prismaError?.meta ?? null,
+      });
+      if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+        return res.status(503).json({ success: false, error: 'The workspace database schema is out of date. Apply pending database migrations.' });
+      }
+      return res.status(500).json({ success: false, error: 'Unable to load birthday details.' });
+    }
   }
 
   if (req.method === 'POST') {
@@ -37,15 +51,29 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
     if (!existingMember) {
       return res.status(403).json({ success: false, error: 'Workspace membership required' });
     }
-    await prisma.workspaceMember.update({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
-      data: {
-        birthdayDay: day,
-        birthdayMonth: month,
-        ...(timezone && { timezone }),
-      },
-    });
-    return res.json({ success: true });
+    try {
+      await prisma.workspaceMember.update({
+        where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
+        data: {
+          birthdayDay: day,
+          birthdayMonth: month,
+          ...(timezone && { timezone }),
+        },
+      });
+      return res.json({ success: true });
+    } catch (error) {
+      const prismaError = error as { code?: string; message?: string; meta?: unknown };
+      console.error('[Workspace Birthday] Update failed:', {
+        workspaceGroupId,
+        code: prismaError?.code ?? null,
+        message: prismaError?.message ?? String(error),
+        meta: prismaError?.meta ?? null,
+      });
+      if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+        return res.status(503).json({ success: false, error: 'The workspace database schema is out of date. Apply pending database migrations.' });
+      }
+      return res.status(500).json({ success: false, error: 'Unable to update birthday details.' });
+    }
   }
 
   return res.status(405).json({ success: false, error: 'Method not allowed' });
