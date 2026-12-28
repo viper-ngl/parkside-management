@@ -64,7 +64,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             discordUsername: person.username,
             username: person.user?.username || person.username,
             robloxId: person.user?.userid.toString() || null,
-            picture: discordAvatarUrl(person.discordUserId.toString(), person.avatar),
+            picture: person.user?.picture || discordAvatarUrl(person.discordUserId.toString(), person.avatar),
             rankId: person.user?.ranks?.[0]?.rankId.toString() || null,
           })),
         });
@@ -87,7 +87,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             where: {
               discordUserId: { in: ids.filter((id) => /^\\d{15,20}$/.test(id)).map(BigInt) },
             },
-            select: { discordUserId: true, username: true, avatar: true },
+            select: {\n              discordUserId: true, username: true, avatar: true,\n              user: { select: { userid: true, username: true, picture: true, ranks: { where: { workspaceGroupId: 993201720 }, select: { rankId: true } } } },\n            },
           })
         : [];
       const byId = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
@@ -115,7 +115,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const email = String(req.body?.email || '')
         .trim()
         .toLowerCase();
-      const discordIds = Array.isArray(req.body?.discordIds)
+      const department = String(req.body?.department || '').trim();\n      const discordIds = Array.isArray(req.body?.discordIds)
         ? [...new Set(req.body.discordIds.map((id: unknown) => String(id).trim()))]
         : [];
       if (
