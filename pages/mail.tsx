@@ -26,20 +26,22 @@ import { toast } from 'react-hot-toast';
 const Mail: NextPage = () => {
   const summary = useMailSummary();
   const [folder, setFolder] = useState<MailFolder>('inbox');
+  const [selectedMailbox, setSelectedMailbox] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ComposeDraft | null>(null);
   const [query, setQuery] = useState('');
   const [replyFocusToken, setReplyFocusToken] = useState(0);
 
   const live = summary.enabled;
-  const list = useMailFolder(folder, live);
-  const { message, loading: messageLoading } = useMailMessage(live ? selectedId : null);
+  const mailbox = selectedMailbox || summary.address || '';
+  const list = useMailFolder(folder, live, mailbox);
+  const { message, loading: messageLoading } = useMailMessage(live ? selectedId : null, mailbox);
 
   const visibleMessages = useMemo(
     () => filterMessages(list.messages, query),
     [list.messages, query],
   );
-  const address = summary.address ?? '';
+  const address = mailbox;
   const unread = summary.unread;
   const listLoading = !summary.loaded || list.loading;
 
@@ -63,7 +65,7 @@ const Mail: NextPage = () => {
 
     list.patchMessage(item.id, { read: true });
     void run(async () => {
-      await mailApi.setRead(item.id, true);
+      await mailApi.setRead(item.id, true, mailbox);
       await summary.refresh();
     }, 'Failed to mark as read');
   };
@@ -74,7 +76,7 @@ const Mail: NextPage = () => {
     list.patchMessage(item.id, { read });
     void run(async () => {
       try {
-        await mailApi.setRead(item.id, read);
+        await mailApi.setRead(item.id, read, mailbox);
         await summary.refresh();
       } catch (error) {
         list.patchMessage(item.id, { read: item.read });
@@ -93,7 +95,7 @@ const Mail: NextPage = () => {
 
   const deleteMessage = (item: MailSummary) => {
     void run(async () => {
-      await mailApi.remove(item.id);
+      await mailApi.remove(item.id, mailbox);
       list.removeMessage(item.id);
       if (selectedId === item.id) setSelectedId(null);
       await summary.refresh();
@@ -159,6 +161,10 @@ const Mail: NextPage = () => {
           </main>
         ) : live ? (
           <main className='relative mx-auto flex h-[calc(100dvh-4rem)] min-h-[36rem] max-w-[92rem] flex-col px-3 pb-3 pt-2 sm:px-5 sm:pb-5 lg:px-8'>
+            <div className='mb-2 flex items-center justify-between gap-3 px-1'>
+              <div className='text-xs font-medium text-zinc-500'>Mailbox</div>
+              {summary.mailboxes.length > 1 ? <select value={mailbox} onChange={(event) => { setSelectedMailbox(event.target.value); setSelectedId(null); }} className='max-w-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none dark:border-white/10 dark:bg-zinc-900 dark:text-white'>{summary.mailboxes.map((item) => <option key={item} value={item}>{item}</option>)}</select> : <span className='text-sm font-medium text-zinc-700 dark:text-zinc-300'>{address}</span>}
+            </div>
             <div className='flex min-h-0 flex-1 overflow-hidden rounded-[1.75rem] bg-white/70 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:bg-zinc-900/40 dark:shadow-[0_30px_90px_-50px_rgba(0,0,0,0.9)]'>
               <MailSidebar
                 folder={folder}
@@ -237,6 +243,7 @@ const Mail: NextPage = () => {
       <ComposeDialog
         draft={draft}
         from={address}
+        email={mailbox}
         onClose={() => setDraft(null)}
         onSent={handleSent}
       />
