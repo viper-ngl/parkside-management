@@ -4,7 +4,7 @@ import type { MailDetail } from '@/utils/mailbox/types';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
-export function useMailMessage(id: string | null) {
+export function useMailMessage(id: string | null, email?: string) {
   const [message, setMessage] = useState<MailDetail | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -16,7 +16,7 @@ export function useMailMessage(id: string | null) {
     setLoading(true);
 
     mailApi
-      .get(id)
+      .get(id, email)
       .then((detail) => active && setMessage(detail))
       .catch((error) => active && toast.error(getApiErrorMessage(error, 'Failed to open message')))
       .finally(() => active && setLoading(false));
@@ -24,7 +24,7 @@ export function useMailMessage(id: string | null) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, email]);
 
   return { message, loading };
 }
