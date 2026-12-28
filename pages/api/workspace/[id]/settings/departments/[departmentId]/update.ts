@@ -5,45 +5,50 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   const { id, departmentId } = req.query;
-  const workspaceGroupId = parseInt(id as string, 10);
-  const { name, color, leadUserId } = req.body;
+  const workspaceGroupId = Number(id);
+  const { name, color, leadUserId } = req.body ?? {};
 
-  if (!workspaceGroupId || !departmentId) {
+  if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0 || typeof departmentId !== 'string') {
     return res.status(400).json({ error: 'Invalid workspace or department ID' });
   }
 
-  let nextLeadId: bigint | null | undefined = undefined;
-  if (leadUserId === null || leadUserId === '') {
-    nextLeadId = null;
-  } else if (leadUserId !== undefined) {
-    try {
-      nextLeadId = BigInt(leadUserId);
-    } catch {
-      return res.status(400).json({ error: 'Invalid lead user ID' });
-    }
-
-    const member = await prisma.workspaceMember.findUnique({
-      where: {
-        workspaceGroupId_userId: {
-          workspaceGroupId,
-          userId: nextLeadId,
-        },
-      },
-      select: { userId: true },
-    });
-    if (!member) {
-      return res.status(400).json({ error: 'Lead must be a workspace member' });
-    }
-  }
-
   try {
+    let nextLeadId: bigint | null | undefined;
+    if (leadUserId === null || leadUserId === '') {
+      nextLeadId = null;
+    } else if (leadUserId !== undefined) {
+      try {
+        nextLeadId = BigInt(leadUserId);
+      } catch {
+        return res.status(400).json({ error: 'Invalid lead user ID' });
+      }
+
+      if (nextLeadId <= 0n) {
+        return res.status(400).json({ error: 'Invalid lead user ID' });
+      }
+
+      const member = await prisma.workspaceMember.findUnique({
+        where: {
+          workspaceGroupId_userId: {
+            workspaceGroupId,
+            userId: nextLeadId,
+          },
+        },
+        select: { userId: true },
+      });
+      if (!member) {
+        return res.status(400).json({ error: 'Lead must be a workspace member' });
+      }
+    }
+
     const department = await prisma.department.update({
       where: {
-        id: departmentId as string,
+        id: departmentId,
         workspaceGroupId,
       },
       data: {
@@ -62,11 +67,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     if (nextLeadId != null) {
       try {
         await syncLineManagersFromDepartmentLeads(workspaceGroupId, {
-          departmentIds: [departmentId as string],
+          departmentIds: [departmentId],
         });
       } catch (syncError) {
-        // Saving department details must not be reported as failed merely
-        // because the optional line-manager propagation encountered an error.
         console.error('[Department Update] Line-manager synchronization failed:', {
           workspaceGroupId,
           departmentId,
@@ -77,7 +80,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       }
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       ...(lineManagerSyncWarning ? { warning: lineManagerSyncWarning } : {}),
       department: {
         ...department,
@@ -92,11 +95,28 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       },
     });
   } catch (error) {
-    if ((error as { code?: string })?.code === 'P2025') {
-      return res.status(404).json({ error: 'Department not found' });
+    const prismaError = error as { code?: string; message?: string; meta?: unknown };
+    console.error('[Department Update] Database operation failed:', {
+      workspaceGroupId,
+      departmentId,
+      code: prismaError?.code ?? null,
+      message: prismaError?.message ?? String(error),
+      meta: prismaError?.meta ?? null,
+    });
+
+    if (prismaError?.code === 'P2025') {
+      return res.status(404).json({ error: 'Department or selected lead was not found' });
     }
-    console.error('Error updating department:', error);
-    res.status(500).json({ error: 'Failed to update department' });
+    if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+      return res.status(503).json({
+        error: 'The workspace database schema is out of date. Apply pending database migrations.',
+        code: prismaError.code,
+      });
+    }
+    if (prismaError?.code === 'P2003') {
+      return res.status(400).json({ error: 'The selected department lead is not a valid workspace member' });
+    }
+    return res.status(500).json({ error: 'Failed to update department' });
   }
 };
 
