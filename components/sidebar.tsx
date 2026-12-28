@@ -1,5 +1,6 @@
 import { loginState, workspacestate } from '@/state';
 import { highResGroupLogo } from '@/utils/groupLogo';
+import { useMailSummary } from '@/hooks/useMailSummary';
 import { Menu, Listbox } from '@headlessui/react';
 import {
   IconHome,
@@ -167,6 +168,7 @@ function MobileWorkspaceSwitcher({
 const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const [login, setLogin] = useRecoilState(loginState);
   const [workspace, setWorkspace] = useRecoilState(workspacestate);
+  const mail = useMailSummary();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [docsEnabled, setDocsEnabled] = useState(false);
