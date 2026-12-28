@@ -35,7 +35,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             OR: [
               { username: { contains: q, mode: 'insensitive' } },
               { user: { username: { contains: q, mode: 'insensitive' } } },
-              ...(/^\\d{15,20}$/.test(q) ? [{ discordUserId: BigInt(q) }] : []),
+              ...(/^\d{15,20}$/.test(q) ? [{ discordUserId: BigInt(q) }] : []),
             ],
           },
           take: 30,
@@ -85,7 +85,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const profiles = ids.length
         ? await prisma.discordUser.findMany({
             where: {
-              discordUserId: { in: ids.filter((id) => /^\\d{15,20}$/.test(id)).map(BigInt) },
+              discordUserId: { in: ids.filter((id) => /^\d{15,20}$/.test(id)).map(BigInt) },
             },
             select: {\n              discordUserId: true, username: true, avatar: true,\n              user: { select: { userid: true, username: true, picture: true, ranks: { where: { workspaceGroupId: 993201720 }, select: { rankId: true } } } },\n            },
           })
@@ -100,7 +100,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             email: entry.email,
             username: profile?.username || member.discord_name || discordId,
             groupRole: member.group_role || null,
-            avatarUrl: /^\\d{15,20}$/.test(discordId)
+            avatarUrl: /^\d{15,20}$/.test(discordId)
               ? discordAvatarUrl(discordId, profile?.avatar)
               : null,
           };
@@ -119,10 +119,10 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         ? [...new Set(req.body.discordIds.map((id: unknown) => String(id).trim()))]
         : [];
       if (
-        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
         !discordIds.length ||
         discordIds.length > 100 ||
-        discordIds.some((id: string) => !/^\\d{17,20}$/.test(id))
+        discordIds.some((id: string) => !/^\d{17,20}$/.test(id))
       ) {
         return res
           .status(400)
@@ -145,7 +145,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         .trim()
         .toLowerCase();
       const discordId = String(req.body?.discordId || '').trim();
-      if (!/^\\d{17,20}$/.test(discordId) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!/^\d{17,20}$/.test(discordId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ success: false, error: 'Invalid mailbox access record.' });
       }
       await mailboxBackendRequest(
