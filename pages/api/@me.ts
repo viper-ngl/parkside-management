@@ -268,23 +268,21 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         workspaces,
       };
 
-      setImmediate(async () => {
-        try {
-          await prisma.user.update({
-            where: {
-              userid: userId,
-            },
-
-            data: {
-              picture: roblox.thumbnail,
-              username: roblox.username,
-              registered: true,
-            },
-          });
-        } catch (err) {
-          console.error('[User Sync]', err);
-        }
-      });
+      // Cloudflare Workers do not provide Node.js setImmediate. Keep this
+      // lightweight profile sync inside the request so the Worker cannot throw
+      // a ReferenceError after producing the response.
+      try {
+        await prisma.user.update({
+          where: { userid: userId },
+          data: {
+            picture: roblox.thumbnail,
+            username: roblox.username,
+            registered: true,
+          },
+        });
+      } catch (err) {
+        console.error('[User Sync]', err);
+      }
 
       return result;
     },
