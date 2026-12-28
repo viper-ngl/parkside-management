@@ -1046,6 +1046,7 @@ export async function syncGroupMembers(
   added: number;
   updated: number;
   checked: number;
+  departmentMembershipsAdded: number;
 }> {
   if (!Number.isSafeInteger(groupID) || groupID <= 0) {
     throw new Error(`Invalid groupID: ${groupID}`);
