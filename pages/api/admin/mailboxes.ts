@@ -69,7 +69,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             profile?.user?.username ||
             item.roblox_username ||
             discordId,
-          picture: discordAvatarUrl(discordId, profile?.avatar),
+          picture: profile?.user?.picture || discordAvatarUrl(discordId, profile?.avatar),
           address: item.email || null,
           suspended: item.suspended === true,
         };
@@ -91,7 +91,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         return res.status(403).json({ success: false, error: 'Invalid origin' });
       const action = String(req.body?.action || 'assign');
       const discordId = String(req.body?.discordId || '').trim();
-      if (!/^\\d{17,25}$/.test(discordId)) {
+      if (!/^\d{17,25}$/.test(discordId)) {
         return res.status(400).json({ success: false, error: 'Select a valid linked Discord account.' });
       }
       if (action === 'create') {
@@ -103,7 +103,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         return res.status(201).json({ success: true, mailbox: result });
       }
       const email = String(req.body?.email || '').trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ success: false, error: 'Select a valid existing mailbox.' });
       }
       const result = await mailboxBackendRequest(req, '/admin/assign', 'POST', { discordId, email });
@@ -137,7 +137,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             String(
               result.discord_name || linked?.user?.username || result.roblox_username || discordId,
             ),
-          picture: discordAvatarUrl(discordId, linked?.avatar),
+          picture: linked?.user?.picture || discordAvatarUrl(discordId, linked?.avatar),
           address: result.email || null,
           suspended: result.suspended === true,
         },
