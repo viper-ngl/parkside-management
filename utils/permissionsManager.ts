@@ -7,7 +7,13 @@ import type {
   NextApiHandler,
   GetServerSidePropsContext,
 } from 'next';
-import * as noblox from 'noblox.js';
+import type * as Noblox from 'noblox.js';
+
+let nobloxModule: Promise<typeof import('noblox.js')> | null = null;
+async function loadNoblox() {
+  nobloxModule ??= import('noblox.js');
+  return nobloxModule;
+}
 
 import cache from './cache';
 import { getConfig } from './configEngine';
@@ -116,7 +122,7 @@ async function retryNobloxRequest<T>(
 
 async function buildGroupCache(
   groupID: number,
-  ranks: noblox.Role[],
+  ranks: Noblox.Role[],
 ): Promise<Map<number, { robloxRoleId: number; username: string; picture: string }>> {
   const internalMap = new Map<
     number,
@@ -588,6 +594,7 @@ export async function checkGroupRoles(groupID: number) {
           ),
         );
 
+        const noblox = await loadNoblox();
         for (const member of ownerRole.members) {
           let targetRole = availableRoles[0];
 
@@ -1074,6 +1081,10 @@ export async function syncGroupMembers(
     }
   }
 
+  // Load the Roblox SDK only for explicit group synchronization. Importing it in
+  // this shared permissions module bloats every Worker startup, including read-only APIs.
+  const noblox = await loadNoblox();
+
   // Read the live Roblox rank catalogue first. Orbit mappings can become stale when
   // ranks are recreated, so recover an unmapped rank by an exact normalized name match.
   const robloxRoles = await noblox.getRoles(groupID);
@@ -1278,6 +1289,7 @@ export async function syncGroupMembers(
 }
 
 export async function checkSpecificUser(userID: number | bigint) {
+  const noblox = await loadNoblox();
   const ws = await prisma.workspace.findMany({});
   const bannedWorkspaces = new Set(
     (
