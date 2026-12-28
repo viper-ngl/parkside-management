@@ -50,9 +50,7 @@ export const prisma = new Proxy({} as PrismaLike, {
       return (...args: unknown[]) =>
         getPrismaClient().then((client) => {
           const member = Reflect.get(client, property, client);
-          return typeof member === 'function'
-            ? Reflect.apply(member, client, args)
-            : member;
+          return typeof member === 'function' ? Reflect.apply(member, client, args) : member;
         });
     }
 
