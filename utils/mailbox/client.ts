@@ -27,7 +27,9 @@ export const mailApi = {
   },
 
   async get(id: string, email?: string): Promise<MailDetail> {
-    const { data } = await axios.get<{ message: MailDetail }>(`/api/mail/${id}`, { params: email ? { email } : undefined });
+    const { data } = await axios.get<{ message: MailDetail }>(`/api/mail/${id}`, {
+      params: email ? { email } : undefined,
+    });
     return data.message;
   },
 
@@ -40,7 +42,10 @@ export const mailApi = {
   },
 
   async send(input: SendMailInput, email?: string): Promise<MailDetail> {
-    const { data } = await axios.post<{ message: MailDetail }>('/api/mail/send', { ...input, email });
+    const { data } = await axios.post<{ message: MailDetail }>('/api/mail/send', {
+      ...input,
+      email,
+    });
     return data.message;
   },
 };

@@ -25,13 +25,18 @@ export default function MailAccessPanel() {
       setLoading(false);
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const add = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     try {
-      await axios.post('/api/admin/mail-access', { discordId: discordId.trim(), email: email.trim().toLowerCase() });
+      await axios.post('/api/admin/mail-access', {
+        discordId: discordId.trim(),
+        email: email.trim().toLowerCase(),
+      });
       toast.success('Mailbox access granted');
       setDiscordId('');
       setEmail('');
@@ -46,7 +51,11 @@ export default function MailAccessPanel() {
     setSaving(true);
     try {
       await axios.delete('/api/admin/mail-access', { data: grant });
-      setGrants((current) => current.filter((item) => !(item.discordId === grant.discordId && item.email === grant.email)));
+      setGrants((current) =>
+        current.filter(
+          (item) => !(item.discordId === grant.discordId && item.email === grant.email),
+        ),
+      );
       toast.success('Mailbox access removed');
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Could not remove mailbox access');
@@ -58,28 +67,91 @@ export default function MailAccessPanel() {
   return (
     <div className='space-y-6'>
       <div>
-        <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>Grant mailbox access</h3>
-        <p className='mt-1 text-sm text-zinc-500 dark:text-zinc-400'>Give a Discord account access to an existing Parkside email address. A user can have access to multiple addresses, and an address can be shared with multiple users.</p>
+        <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>
+          Grant mailbox access
+        </h3>
+        <p className='mt-1 text-sm text-zinc-500 dark:text-zinc-400'>
+          Give a Discord account access to an existing Parkside email address. A user can have
+          access to multiple addresses, and an address can be shared with multiple users.
+        </p>
       </div>
-      <form onSubmit={add} className='grid gap-3 rounded-xl border border-zinc-200 p-4 dark:border-white/10 sm:grid-cols-[1fr_1fr_auto]'>
-        <label className='space-y-1 text-xs font-medium text-zinc-500'>Discord user ID
-          <input required inputMode='numeric' pattern='[0-9]{17,20}' value={discordId} onChange={(event) => setDiscordId(event.target.value)} placeholder='Discord ID' className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white' />
+      <form
+        onSubmit={add}
+        className='grid gap-3 rounded-xl border border-zinc-200 p-4 dark:border-white/10 sm:grid-cols-[1fr_1fr_auto]'
+      >
+        <label className='space-y-1 text-xs font-medium text-zinc-500'>
+          Discord user ID
+          <input
+            required
+            inputMode='numeric'
+            pattern='[0-9]{17,20}'
+            value={discordId}
+            onChange={(event) => setDiscordId(event.target.value)}
+            placeholder='Discord ID'
+            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white'
+          />
         </label>
-        <label className='space-y-1 text-xs font-medium text-zinc-500'>Mailbox email
-          <input required type='email' value={email} onChange={(event) => setEmail(event.target.value)} placeholder='team@parksidestore.cc' className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white' />
+        <label className='space-y-1 text-xs font-medium text-zinc-500'>
+          Mailbox email
+          <input
+            required
+            type='email'
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder='team@parksidestore.cc'
+            className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white'
+          />
         </label>
-        <button disabled={saving} className='mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'>
-          {saving ? <IconLoader2 className='h-4 w-4 animate-spin' /> : <IconPlus className='h-4 w-4' />} Grant access
+        <button
+          disabled={saving}
+          className='mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'
+        >
+          {saving ? (
+            <IconLoader2 className='h-4 w-4 animate-spin' />
+          ) : (
+            <IconPlus className='h-4 w-4' />
+          )}{' '}
+          Grant access
         </button>
       </form>
       <div className='overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10'>
-        <div className='border-b border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white'>Access grants</div>
-        {loading ? <div className='flex justify-center p-8'><IconLoader2 className='h-5 w-5 animate-spin text-zinc-400' /></div> : grants.length === 0 ? <p className='p-6 text-center text-sm text-zinc-500'>No additional access grants have been created.</p> : (
+        <div className='border-b border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white'>
+          Access grants
+        </div>
+        {loading ? (
+          <div className='flex justify-center p-8'>
+            <IconLoader2 className='h-5 w-5 animate-spin text-zinc-400' />
+          </div>
+        ) : grants.length === 0 ? (
+          <p className='p-6 text-center text-sm text-zinc-500'>
+            No additional access grants have been created.
+          </p>
+        ) : (
           <ul className='divide-y divide-zinc-100 dark:divide-white/5'>
-            {grants.map((grant) => <li key={grant.discordId + ':' + grant.email} className='flex items-center gap-3 px-4 py-3'>
-              <div className='min-w-0 flex-1'><p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>{grant.email}</p><p className='text-xs text-zinc-500'>Discord ID: {grant.discordId}{grant.suspended ? ' · Suspended' : ''}</p></div>
-              <button type='button' disabled={saving} onClick={() => void remove(grant)} className='inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400'><IconTrash className='h-4 w-4' /> Remove</button>
-            </li>)}
+            {grants.map((grant) => (
+              <li
+                key={grant.discordId + ':' + grant.email}
+                className='flex items-center gap-3 px-4 py-3'
+              >
+                <div className='min-w-0 flex-1'>
+                  <p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>
+                    {grant.email}
+                  </p>
+                  <p className='text-xs text-zinc-500'>
+                    Discord ID: {grant.discordId}
+                    {grant.suspended ? ' · Suspended' : ''}
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  disabled={saving}
+                  onClick={() => void remove(grant)}
+                  className='inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400'
+                >
+                  <IconTrash className='h-4 w-4' /> Remove
+                </button>
+              </li>
+            ))}
           </ul>
         )}
       </div>

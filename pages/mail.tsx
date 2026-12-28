@@ -163,7 +163,29 @@ const Mail: NextPage = () => {
           <main className='relative mx-auto flex h-[calc(100dvh-4rem)] min-h-[36rem] max-w-[92rem] flex-col px-3 pb-3 pt-2 sm:px-5 sm:pb-5 lg:px-8'>
             <div className='mb-2 flex items-center justify-between gap-3 px-1'>
               <div className='text-xs font-medium text-zinc-500'>Mailbox</div>
-              {summary.mailboxes.length > 1 ? <select value={mailbox} onChange={(event) => { setSelectedMailbox(event.target.value); setSelectedId(null); }} className='max-w-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none dark:border-white/10 dark:bg-zinc-900 dark:text-white'>{summary.mailboxes.map((item) => <option key={item} value={item}>{item}</option>)}</select> : <span className='text-sm font-medium text-zinc-700 dark:text-zinc-300'>{address}</span>}
+              {summary.mailboxes.length > 1 ? (
+                <select
+                  value={mailbox}
+                  onChange={(event) => {
+                    setSelectedMailbox(event.target.value);
+                    setSelectedId(null);
+                  }}
+                  className='max-w-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none dark:border-white/10 dark:bg-zinc-900 dark:text-white'
+                >
+                  {summary.mailboxes.map((item) => (
+                    <option
+                      key={item}
+                      value={item}
+                    >
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className='text-sm font-medium text-zinc-700 dark:text-zinc-300'>
+                  {address}
+                </span>
+              )}
             </div>
             <div className='flex min-h-0 flex-1 overflow-hidden rounded-[1.75rem] bg-white/70 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:bg-zinc-900/40 dark:shadow-[0_30px_90px_-50px_rgba(0,0,0,0.9)]'>
               <MailSidebar

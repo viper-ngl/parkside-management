@@ -8,7 +8,8 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
   const requested =
     (Array.isArray(req.query.folder) ? req.query.folder[0] : req.query.folder) === 'sent';
   const rawEmail = Array.isArray(req.query.email) ? req.query.email[0] : req.query.email;
-  const emailQuery = typeof rawEmail === 'string' && rawEmail ? `&email=${encodeURIComponent(rawEmail)}` : '';
+  const emailQuery =
+    typeof rawEmail === 'string' && rawEmail ? `&email=${encodeURIComponent(rawEmail)}` : '';
   try {
     let folder = 'INBOX';
     if (requested) {

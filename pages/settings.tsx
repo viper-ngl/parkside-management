@@ -5,7 +5,6 @@ import EmailPanel from '@/components/account/email-panel';
 import PreferencesPanel from '@/components/account/preferences-panel';
 import ProfilePanel from '@/components/account/profile-panel';
 import SecurityPanel from '@/components/account/security-panel';
-import MailAccessPanel from '@/components/settings/MailAccessPanel';
 import {
   ACCOUNT_PREFERENCES_KEY,
   applyAccountPreferences,
@@ -16,6 +15,7 @@ import {
   type AccountTab,
   type ProviderKey,
 } from '@/components/account/types';
+import MailAccessPanel from '@/components/settings/MailAccessPanel';
 import Topbar from '@/components/topbar';
 import {
   workspacesModalPanelClass,
@@ -132,8 +132,27 @@ const AccountSettings: NextPage = () => {
   const [unlinking, setUnlinking] = useState(false);
   const handledQuery = useRef(false);
 
-  const activeTab = TABS.find((item) => item.key === tab) ?? (tab === 'mail-access' ? { key: 'mail-access', label: 'Mail Access', description: 'Manage shared mailbox permissions for staff.', icon: IconUsers } : TABS[0]);
-  const visibleTabs = login.isOwner ? [...TABS, { key: 'mail-access', label: 'Mail Access', description: 'Manage shared mailbox permissions for staff.', icon: IconUsers }] : TABS;
+  const activeTab =
+    TABS.find((item) => item.key === tab) ??
+    (tab === 'mail-access'
+      ? {
+          key: 'mail-access',
+          label: 'Mail Access',
+          description: 'Manage shared mailbox permissions for staff.',
+          icon: IconUsers,
+        }
+      : TABS[0]);
+  const visibleTabs = login.isOwner
+    ? [
+        ...TABS,
+        {
+          key: 'mail-access',
+          label: 'Mail Access',
+          description: 'Manage shared mailbox permissions for staff.',
+          icon: IconUsers,
+        },
+      ]
+    : TABS;
 
   const fetchSessions = useCallback(async () => {
     setSessionsLoading(true);
@@ -169,7 +188,8 @@ const AccountSettings: NextPage = () => {
 
   useEffect(() => {
     const requested = firstValue(router.query.tab);
-    if (isAccountTab(requested) || (requested === 'mail-access' && login.isOwner)) setTab(requested);
+    if (isAccountTab(requested) || (requested === 'mail-access' && login.isOwner))
+      setTab(requested);
   }, [router.query.tab]);
 
   useEffect(() => {
@@ -325,7 +345,16 @@ const AccountSettings: NextPage = () => {
       case 'email':
         return <EmailPanel />;
       case 'mail-access':
-        return login.isOwner ? <MailAccessPanel /> : <ProfilePanel login={login} refreshing={refreshing} onRefresh={refreshProfile} sessionsCount={sessions.length} />;
+        return login.isOwner ? (
+          <MailAccessPanel />
+        ) : (
+          <ProfilePanel
+            login={login}
+            refreshing={refreshing}
+            onRefresh={refreshProfile}
+            sessionsCount={sessions.length}
+          />
+        );
       case 'connections':
         return (
           <ConnectionsPanel
