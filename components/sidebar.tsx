@@ -35,6 +35,7 @@ import {
   IconArrowUp,
   IconUserCog,
   IconMail,
+  IconBriefcase,
 } from '@tabler/icons-react';
 import axios from 'axios';
 import clsx from 'clsx';
@@ -359,6 +360,17 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
             href: `/workspace/${workspace.groupId}/applications`,
             icon: IconClipboardList,
             filledIcon: IconClipboardListFilled,
+            accessible: true,
+          },
+        ]
+      : []),
+    ...(workspace.yourPermission?.includes('applications.manage') ||
+    workspace.yourPermission?.includes('admin')
+      ? [
+          {
+            name: 'Job Builder',
+            href: `/workspace/${workspace.groupId}/jobs`,
+            icon: IconBriefcase,
             accessible: true,
           },
         ]
