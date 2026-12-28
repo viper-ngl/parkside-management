@@ -368,6 +368,16 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
       icon: IconMail,
       accessible: true,
     },
+    ...(login?.isOwner
+      ? [
+          {
+            name: 'Mail System',
+            href: '/mail/admin',
+            icon: IconSettings,
+            accessible: true,
+          },
+        ]
+      : []),
     ...(workspace.yourPermission?.includes('applications.manage') ||
     workspace.yourPermission?.includes('admin')
       ? [
