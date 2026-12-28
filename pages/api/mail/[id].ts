@@ -6,11 +6,11 @@ import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backe
 function parseId(value: unknown): { folder: string; uid: number } | null {
   const raw = Array.isArray(value) ? value[0] : value;
   if (typeof raw !== 'string') return null;
-  const match = raw.match(/^(INBOX|Sent)~(\d+)$/);
+  const match = raw.match(/^(.+)~(\d+)$/);
   if (!match) return null;
   const uid = Number(match[2]);
   const folder = match[1];
-  if (!folder || folder.length > 255 || /[\\u0000-\\u001f\\u007f]/.test(folder)) return null;
+  if (!folder || folder.length > 255 || /[\u0000-\u001f\u007f]/.test(folder)) return null;
   return Number.isSafeInteger(uid) && uid > 0 ? { folder, uid } : null;
 }
 
