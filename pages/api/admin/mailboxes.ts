@@ -45,7 +45,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       );
       const mailboxes = assignments.flatMap((item) => {
         const discordId = String(item.discord_id || '');
-        if (!/^\\d{15,25}$/.test(discordId)) return [];
+        if (!/^\d{15,25}$/.test(discordId)) return [];
         const profile = byDiscord.get(discordId)?.user;
         const row = {
           // The backend assignment is authoritative even if the linked profile
@@ -78,7 +78,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       if (!validateCsrf(req, res))
         return res.status(403).json({ success: false, error: 'Invalid origin' });
       const discordId = String(req.body?.discordId || '');
-      if (!/^\\d{15,25}$/.test(discordId) || typeof req.body?.suspended !== 'boolean') {
+      if (!/^\d{15,25}$/.test(discordId) || typeof req.body?.suspended !== 'boolean') {
         return res.status(400).json({ success: false, error: 'Invalid request' });
       }
       const linked = await prisma.discordUser.findUnique({
