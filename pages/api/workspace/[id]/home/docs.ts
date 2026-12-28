@@ -16,6 +16,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
+  try {
   const workspaceGroupId = parseInt(req.query.id as string);
   const user = await prisma.user.findFirst({
     where: { userid: req.auth.userId },
@@ -70,8 +71,21 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     take: 5,
   });
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     docs: JSON.parse(JSON.stringify(docs, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))),
   });
+  } catch (error) {
+    const prismaError = error as { code?: string; message?: string; meta?: unknown };
+    console.error('[Workspace Documents] Database query failed:', {
+      workspaceGroupId: Number(req.query.id),
+      code: prismaError?.code ?? null,
+      message: prismaError?.message ?? String(error),
+      meta: prismaError?.meta ?? null,
+    });
+    if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+      return res.status(503).json({ success: false, error: 'The workspace database schema is out of date. Apply pending database migrations.' });
+    }
+    return res.status(500).json({ success: false, error: 'Unable to load workspace documents.' });
+  }
 }
