@@ -8,7 +8,7 @@ function apiUrl(path: string): string {
 
 export async function backendRequest<T>(
   path: string,
-  method: 'GET' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   body?: unknown,
 ): Promise<T> {
   const secret = process.env.BOT_SECRET;
