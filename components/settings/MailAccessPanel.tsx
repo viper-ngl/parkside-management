@@ -6,7 +6,13 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'react-hot-toast';
 
-type Grant = { discordId: string; email: string; suspended: boolean };
+type Grant = {
+  discordId: string;
+  email: string;
+  suspended: boolean;
+  username?: string;
+  avatarUrl?: string;
+};
 
 export default function MailAccessPanel() {
   const [grants, setGrants] = useState<Grant[]>([]);
@@ -133,12 +139,19 @@ export default function MailAccessPanel() {
                 key={grant.discordId + ':' + grant.email}
                 className='flex items-center gap-3 px-4 py-3'
               >
+                <div className='h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700'>
+                  <img
+                    src={grant.avatarUrl || `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(grant.discordId) >> 22n) % 6n)}.png`}
+                    alt=''
+                    className='h-full w-full object-cover'
+                  />
+                </div>
                 <div className='min-w-0 flex-1'>
                   <p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>
-                    {grant.email}
+                    {grant.username || grant.discordId}
                   </p>
-                  <p className='text-xs text-zinc-500'>
-                    Discord ID: {grant.discordId}
+                  <p className='truncate text-xs text-zinc-500'>
+                    {grant.email} · Discord ID: {grant.discordId}
                     {grant.suspended ? ' · Suspended' : ''}
                   </p>
                 </div>
