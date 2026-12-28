@@ -1,35 +1,28 @@
 import { withAuth } from '@/lib/withAuth';
-import prisma from '@/utils/database';
-import { resolveMailboxPeers } from '@/utils/mailbox/avatars';
-import { collectPeerAddresses, summariesWithPeers } from '@/utils/mailbox/messages';
-import { queryString, requireUserMailbox } from '@/utils/mailbox/request';
+import type { AuthenticatedRequest } from '@/lib/withAuth';
+import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 
-const PAGE_SIZE = 30;
-
-export default withAuth(async (req, res) => {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ success: false, error: 'Method not allowed' });
+export default withAuth(async (req: AuthenticatedRequest, res) => {
+  if (req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  const folder = (Array.isArray(req.query.folder) ? req.query.folder[0] : req.query.folder) === 'sent' ? 'Sent' : 'INBOX';
+  try {
+    const result = await mailboxBackendRequest<{ messages?: Array<any> }>(req, `/messages?folder=${encodeURIComponent(folder)}`, 'GET');
+    const messages = (result.messages ?? []).map((item) => ({
+      id: `${folder}~${item.uid}`,
+      direction: folder === 'Sent' ? 'outbound' : 'inbound',
+      from: String(item.from ?? item.fromName ?? 'Unknown sender'),
+      to: Array.isArray(item.to) ? item.to.map((address: any) => typeof address === 'string' ? address : address?.address).filter(Boolean) : [],
+      subject: String(item.subject || '(No subject)'),
+      preview: String(item.preview || ''),
+      read: !item.unread,
+      hasAttachments: Boolean(item.hasAttachments),
+      createdAt: item.date ? new Date(item.date).toISOString() : new Date().toISOString(),
+      avatarUrl: null,
+      peerName: item.fromName || null,
+    }));
+    return res.json({ success: true, messages, nextCursor: null });
+  } catch (error: any) {
+    console.error('[MAIL] Backend list failed:', { folder, status: error?.status, message: error?.message });
+    return res.status(mailboxErrorStatus(error)).json({ success: false, error: error?.message || 'Unable to load messages.' });
   }
-
-  const mailbox = await requireUserMailbox(req, res);
-  if (!mailbox) return;
-
-  const direction = queryString(req.query.folder) === 'sent' ? 'outbound' : 'inbound';
-  const cursor = queryString(req.query.cursor);
-
-  const rows = await prisma.mailMessage.findMany({
-    where: { userId: mailbox.userId, direction },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: PAGE_SIZE + 1,
-    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
-  });
-
-  const page = rows.slice(0, PAGE_SIZE);
-  const peers = await resolveMailboxPeers(collectPeerAddresses(page), mailbox.config.domain);
-
-  return res.json({
-    success: true,
-    messages: summariesWithPeers(page, peers),
-    nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
-  });
 });
