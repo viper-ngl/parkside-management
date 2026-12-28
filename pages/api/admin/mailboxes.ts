@@ -1,137 +1,70 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
-import { hasMailAccess } from '@/utils/mailbox/access';
-import { addressFor } from '@/utils/mailbox/address';
-import { getMailboxConfig } from '@/utils/mailbox/config';
+import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { NextApiResponse } from 'next';
 
 async function requireOwner(req: AuthenticatedRequest, res: NextApiResponse) {
-  const user = await prisma.user.findUnique({
-    where: { userid: req.auth.userId },
-    select: { isOwner: true },
-  });
-
+  const user = await prisma.user.findUnique({ where: { userid: req.auth.userId }, select: { isOwner: true } });
   if (!user?.isOwner) {
     res.status(403).json({ success: false, error: 'Unauthorized' });
     return false;
   }
-
   return true;
 }
 
 export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
   if (!(await requireOwner(req, res))) return;
-
-  if (req.method === 'GET') {
-    const config = await getMailboxConfig();
-    if (!config) {
-      return res.json({ success: true, enabled: false, mailboxes: [] });
-    }
-
-    const rawQuery = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
-    const q = typeof rawQuery === 'string' ? rawQuery.trim() : '';
-
-    const users = await prisma.user.findMany({
-      where: {
-        username: {
-          not: null,
-          ...(q ? { contains: q, mode: 'insensitive' as const } : {}),
-        },
-      },
-      select: {
-        userid: true,
-        username: true,
-        picture: true,
-        isOwner: true,
-        mailboxSuspended: true,
-      },
-      orderBy: [{ mailboxSuspended: 'desc' }, { username: 'asc' }],
-      take: q ? 40 : 80,
-    });
-
-    const mailboxes = [];
-    for (const user of users) {
-      if (!user.username) continue;
-      const entitled = await hasMailAccess(user.userid, user.isOwner);
-      if (!entitled && !user.mailboxSuspended) continue;
-
-      const address = addressFor(user.username, config.domain);
-      if (!address) continue;
-
-      mailboxes.push({
-        userId: String(user.userid),
-        username: user.username,
-        picture: user.picture,
-        address,
-        suspended: user.mailboxSuspended,
+  try {
+    if (req.method === 'GET') {
+      const raw = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
+      const query = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+      const result = await mailboxBackendRequest<{ assignments?: Array<any> }>(req, '/admin/assignments', 'GET');
+      const assignments = result.assignments ?? [];
+      const discordIds = assignments.map((item) => String(item.discord_id || '')).filter((id) => /^\d{15,25}$/.test(id));
+      const profiles = discordIds.length ? await prisma.discordUser.findMany({
+        where: { discordUserId: { in: discordIds.map((id) => BigInt(id)) } },
+        select: { discordUserId: true, user: { select: { userid: true, username: true, picture: true } } },
+      }) : [];
+      const byDiscord = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
+      const mailboxes = assignments.flatMap((item) => {
+        const discordId = String(item.discord_id || '');
+        const profile = byDiscord.get(discordId);
+        if (!profile?.user) return [];
+        const row = {
+          userId: profile.user.userid.toString(),
+          username: profile.user.username || item.roblox_username || item.discord_name || discordId,
+          picture: profile.user.picture,
+          address: item.email || null,
+          suspended: item.suspended === true,
+        };
+        if (query && ![row.username, row.address, discordId].some((value) => String(value || '').toLowerCase().includes(query))) return [];
+        return [row];
       });
+      return res.json({ success: true, enabled: true, mailboxes });
     }
-
-    return res.json({ success: true, enabled: true, mailboxes });
+    if (req.method === 'PATCH') {
+      if (!validateCsrf(req, res)) return res.status(403).json({ success: false, error: 'Invalid origin' });
+      const rawId = req.body?.userId;
+      if ((typeof rawId !== 'string' && typeof rawId !== 'number') || typeof req.body?.suspended !== 'boolean') {
+        return res.status(400).json({ success: false, error: 'Invalid request' });
+      }
+      let userId: bigint;
+      try { userId = BigInt(rawId); } catch { return res.status(400).json({ success: false, error: 'Invalid user id' }); }
+      if (userId <= 0n) return res.status(400).json({ success: false, error: 'Invalid user id' });
+      if (userId === req.auth.userId && req.body.suspended) return res.status(400).json({ success: false, error: 'You cannot suspend your own mailbox' });
+      const linked = await prisma.discordUser.findUnique({ where: { robloxUserId: userId }, select: { discordUserId: true, user: { select: { userid: true, username: true, picture: true } } } });
+      if (!linked?.user) return res.status(404).json({ success: false, error: 'User does not have a linked Discord account' });
+      const result = await mailboxBackendRequest<any>(req, `/admin/assign/${linked.discordUserId.toString()}`, 'PATCH', { suspended: req.body.suspended });
+      return res.json({ success: true, mailbox: {
+        userId: linked.user.userid.toString(), username: linked.user.username || String(linked.user.userid),
+        picture: linked.user.picture, address: result.email || null, suspended: result.suspended === true,
+      }});
+    }
+    res.setHeader('Allow', 'GET, PATCH');
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  } catch (error: any) {
+    console.error('[Mail administration] Backend request failed:', { method: req.method, status: error?.status, message: error?.message });
+    return res.status(mailboxErrorStatus(error)).json({ success: false, error: error?.message || 'Mail administration is temporarily unavailable.' });
   }
-
-  if (req.method === 'PATCH') {
-    if (!validateCsrf(req, res)) {
-      return res.status(403).json({ success: false, error: 'Invalid origin' });
-    }
-
-    const userIdRaw = req.body?.userId;
-    const suspended = req.body?.suspended;
-    if (
-      (typeof userIdRaw !== 'string' && typeof userIdRaw !== 'number') ||
-      typeof suspended !== 'boolean'
-    ) {
-      return res.status(400).json({ success: false, error: 'Invalid request' });
-    }
-
-    let userId: bigint;
-    try {
-      userId = BigInt(userIdRaw);
-    } catch {
-      return res.status(400).json({ success: false, error: 'Invalid user id' });
-    }
-
-    if (userId === req.auth.userId && suspended) {
-      return res.status(400).json({
-        success: false,
-        error: 'You cannot suspend your own mailbox',
-      });
-    }
-
-    const target = await prisma.user.findUnique({
-      where: { userid: userId },
-      select: { userid: true, username: true },
-    });
-    if (!target?.username) {
-      return res.status(404).json({ success: false, error: 'User not found' });
-    }
-
-    const updated = await prisma.user.update({
-      where: { userid: userId },
-      data: { mailboxSuspended: suspended },
-      select: {
-        userid: true,
-        username: true,
-        picture: true,
-        mailboxSuspended: true,
-      },
-    });
-
-    const config = await getMailboxConfig();
-    const address = config ? addressFor(updated.username!, config.domain) : null;
-
-    return res.json({
-      success: true,
-      mailbox: {
-        userId: String(updated.userid),
-        username: updated.username,
-        picture: updated.picture,
-        address,
-        suspended: updated.mailboxSuspended,
-      },
-    });
-  }
-
-  return res.status(405).json({ success: false, error: 'Method not allowed' });
 });
