@@ -1,13 +1,15 @@
-import { withPermissionCheck } from '@/utils/permissionsManager';
-import { backendRequest } from '@/utils/parksideBackend';
 import prisma from '@/utils/database';
+import { backendRequest } from '@/utils/parksideBackend';
+import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const discordId = await prisma.user.findUnique({
-    where: { userid: BigInt((req as any).auth.userId) },
-    select: { discordUser: { select: { discordUserId: true } } },
-  }).then((user) => user?.discordUser?.discordUserId?.toString() || '');
+  const discordId = await prisma.user
+    .findUnique({
+      where: { userid: BigInt((req as any).auth.userId) },
+      select: { discordUser: { select: { discordUserId: true } } },
+    })
+    .then((user) => user?.discordUser?.discordUserId?.toString() || '');
 
   if (!discordId) {
     return res.status(409).json({
@@ -28,7 +30,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
     if (req.method === 'POST') {
       const body = req.body;
-      if (!body || typeof body !== 'object' || Array.isArray(body) || !String(body.title || '').trim()) {
+      if (
+        !body ||
+        typeof body !== 'object' ||
+        Array.isArray(body) ||
+        !String(body.title || '').trim()
+      ) {
         return res.status(400).json({ success: false, error: 'A position title is required.' });
       }
       const data = await backendRequest<any>(base + query, 'POST', body);
