@@ -5,7 +5,6 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { toast } from 'react-hot-toast';
 
 import { inputClass, labelClass, secondaryButtonClass, softPanelClass } from './fieldStyles';
-import MailboxSettings from './MailboxSettings';
 
 export interface EmailSettingsHandle {
   save: () => Promise<boolean>;
@@ -454,17 +453,6 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
               </div>
             </div>
           </div>
-        ) : null}
-
-        {provider === 'postbound' || (envManaged && envProvider === 'postbound') ? (
-          <MailboxSettings
-            domain={userDomain}
-            webhookSecret={webhookSecret}
-            domainDisabled={loading || envMailboxDomain}
-            webhookSecretDisabled={loading || envMailboxWebhookSecret}
-            onDomainChange={setUserDomain}
-            onWebhookSecretChange={setWebhookSecret}
-          />
         ) : null}
 
         {!envManaged ? (
