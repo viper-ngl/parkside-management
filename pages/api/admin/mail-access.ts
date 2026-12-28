@@ -9,78 +9,124 @@ function discordAvatarUrl(discordId: string, avatar: string | null | undefined):
     const extension = avatar.startsWith('a_') ? 'gif' : 'png';
     return `https://cdn.discordapp.com/avatars/${discordId}/${avatar}.${extension}?size=128`;
   }
-  const defaultAvatar = Number((BigInt(discordId) >> 22n) % 6n);
-  return `https://cdn.discordapp.com/embed/avatars/${defaultAvatar}.png`;
+  return `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(discordId) >> 22n) % 6n)}.png`;
 }
 
-export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
+async function requireOwner(req: AuthenticatedRequest, res: NextApiResponse) {
   const owner = await prisma.user.findUnique({
     where: { userid: req.auth.userId },
     select: { isOwner: true },
   });
-  if (!owner?.isOwner)
-    return res.status(403).json({ success: false, error: 'Owner access required.' });
+  if (!owner?.isOwner) {
+    res.status(403).json({ success: false, error: 'Owner access required.' });
+    return false;
+  }
+  return true;
+}
 
+export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
+  if (!(await requireOwner(req, res))) return;
   try {
     if (req.method === 'GET') {
-      const result = await mailboxBackendRequest<{
-        grants?: Array<{ discordId: string; email: string; suspended: boolean }>;
-      }>(req, '/admin/access', 'GET');
-      const grants = result.grants ?? [];
-      const discordIds = [...new Set(grants.map((grant) => String(grant.discordId)))].filter((id) =>
-        /^\d{15,25}$/.test(id),
-      );
-      const profiles = discordIds.length
-        ? await prisma.discordUser.findMany({
-            where: { discordUserId: { in: discordIds.map((id) => BigInt(id)) } },
-            select: { discordUserId: true, username: true, avatar: true },
-          })
-        : [];
-      const byDiscord = new Map(
-        profiles.map((profile) => [profile.discordUserId.toString(), profile]),
-      );
-      return res.json({
-        success: true,
-        grants: grants.map((grant) => {
-          const profile = byDiscord.get(String(grant.discordId));
-          return {
-            ...grant,
-            username: profile?.username || String(grant.discordId),
-            avatarUrl: discordAvatarUrl(String(grant.discordId), profile?.avatar),
-          };
-        }),
-      });
-    }
-    if (req.method === 'POST' || req.method === 'DELETE') {
-      if (!validateCsrf(req, res))
-        return res.status(403).json({ success: false, error: 'Invalid origin' });
-      const discordId = String(req.body?.discordId ?? '').trim();
-      const email = String(req.body?.email ?? '')
-        .trim()
-        .toLowerCase();
-      if (!/^\d{17,20}$/.test(discordId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return res
-          .status(400)
-          .json({ success: false, error: 'Enter a valid Discord ID and email address.' });
+      const q = String(req.query.q || '').trim();
+      if (q) {
+        const people = await prisma.discordUser.findMany({
+          where: {
+            OR: [
+              { username: { contains: q, mode: 'insensitive' } },
+              { user: { username: { contains: q, mode: 'insensitive' } } },
+              ...( /^\\d{15,20}$/.test(q) ? [{ discordUserId: BigInt(q) }] : []),
+            ],
+          },
+          take: 30,
+          orderBy: { username: 'asc' },
+          select: {
+            discordUserId: true,
+            username: true,
+            avatar: true,
+            user: {
+              select: {
+                userid: true,
+                username: true,
+                picture: true,
+                ranks: {
+                  where: { workspaceGroupId: 993201720 },
+                  select: { rankId: true },
+                },
+              },
+            },
+          },
+        });
+        return res.json({
+          success: true,
+          people: people.map((person) => ({
+            discordId: person.discordUserId.toString(),
+            discordUsername: person.username,
+            username: person.user?.username || person.username,
+            robloxId: person.user?.userid.toString() || null,
+            picture: discordAvatarUrl(person.discordUserId.toString(), person.avatar),
+            rankId: person.user?.ranks?.[0]?.rankId.toString() || null,
+          })),
+        });
       }
-      const result = await mailboxBackendRequest<{
-        success: boolean;
-        discordId: string;
-        email: string;
-      }>(req, '/admin/access', req.method, { discordId, email });
+
+      const result = await mailboxBackendRequest<{ shared?: Array<{ email: string; members: Array<{ discord_id: string; discord_name?: string; group_role?: string }> }> }>(
+        req, '/admin/shared', 'GET',
+      );
+      const shared = result.shared ?? [];
+      const ids = [...new Set(shared.flatMap((entry) => entry.members.map((member) => String(member.discord_id))))];
+      const profiles = ids.length ? await prisma.discordUser.findMany({
+        where: { discordUserId: { in: ids.filter((id) => /^\\d{15,20}$/.test(id)).map(BigInt) } },
+        select: { discordUserId: true, username: true, avatar: true },
+      }) : [];
+      const byId = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
+      const grants = shared.flatMap((entry) => entry.members.map((member) => {
+        const discordId = String(member.discord_id);
+        const profile = byId.get(discordId);
+        return {
+          discordId,
+          email: entry.email,
+          username: profile?.username || member.discord_name || discordId,
+          groupRole: member.group_role || null,
+          avatarUrl: /^\\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null,
+        };
+      }));
+      return res.json({ success: true, grants });
+    }
+
+    if (req.method === 'POST') {
+      if (!validateCsrf(req, res)) return res.status(403).json({ success: false, error: 'Invalid origin' });
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const discordIds = Array.isArray(req.body?.discordIds)
+        ? [...new Set(req.body.discordIds.map((id: unknown) => String(id).trim()))]
+        : [];
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !discordIds.length || discordIds.length > 100 ||
+          discordIds.some((id: string) => !/^\\d{17,20}$/.test(id))) {
+        return res.status(400).json({ success: false, error: 'Select an existing mailbox and at least one valid Discord account.' });
+      }
+      const result = await mailboxBackendRequest(req, '/admin/shared', 'POST', { email, discordIds });
       return res.json({ success: true, access: result });
     }
+
+    if (req.method === 'DELETE') {
+      if (!validateCsrf(req, res)) return res.status(403).json({ success: false, error: 'Invalid origin' });
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const discordId = String(req.body?.discordId || '').trim();
+      if (!/^\\d{17,20}$/.test(discordId) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, error: 'Invalid mailbox access record.' });
+      }
+      await mailboxBackendRequest(req, `/admin/shared/${encodeURIComponent(email)}/${discordId}`, 'DELETE');
+      return res.json({ success: true });
+    }
+
     res.setHeader('Allow', 'GET, POST, DELETE');
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   } catch (error: any) {
     console.error('[Mail access administration] Backend request failed:', {
-      method: req.method,
-      status: error?.status,
-      message: error?.message,
+      method: req.method, status: error?.status, message: error?.message,
     });
     return res.status(mailboxErrorStatus(error)).json({
-      success: false,
-      error: error?.message || 'Mail access is temporarily unavailable.',
+      success: false, error: error?.message || 'Mail access is temporarily unavailable.',
     });
   }
 });
