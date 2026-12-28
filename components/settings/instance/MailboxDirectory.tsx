@@ -8,7 +8,8 @@ import { toast } from 'react-hot-toast';
 import { hintClass, inputClass, secondaryButtonClass } from './fieldStyles';
 
 type MailboxRow = {
-  userId: string;\n  discordId: string;
+  userId: string;
+  discordId: string;
   username: string;
   picture: string | null;
   address: string | null;
