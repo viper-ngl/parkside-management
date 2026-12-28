@@ -1,11 +1,29 @@
 import { withAuth } from '@/lib/withAuth';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
+import prisma from '@/utils/database';
 
 export default withAuth(async (req: AuthenticatedRequest, res) => {
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   try {
+    // The owner mailbox directory is available without linking a Discord
+    // account. Do not turn its unrelated personal-mail summary into a 409.
+    const identity = await prisma.user.findUnique({
+      where: { userid: req.auth.userId },
+      select: { isOwner: true, discordUser: { select: { discordUserId: true } } },
+    });
+    if (identity?.isOwner && !identity.discordUser?.discordUserId) {
+      return res.json({
+        success: true,
+        enabled: false,
+        suspended: false,
+        address: null,
+        mailboxes: [],
+        unread: 0,
+      });
+    }
+
     const account = await mailboxBackendRequest<{
       assigned?: boolean;
       email?: string | null;
