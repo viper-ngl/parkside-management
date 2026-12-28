@@ -2,7 +2,7 @@ import PackageInfo from '@/package.json';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-type Data = { success: boolean; error?: string; experiences?: any[] };
+type Data = { success: boolean; error?: string; warning?: string; experiences?: any[] };
 interface GroupExperience {
   id: number;
   name: string;
