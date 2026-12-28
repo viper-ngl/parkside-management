@@ -4,7 +4,7 @@ import type { MailFolder, MailSummary } from '@/utils/mailbox/types';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
-export function useMailFolder(folder: MailFolder, enabled: boolean) {
+export function useMailFolder(folder: MailFolder, enabled: boolean, email?: string) {
   const [messages, setMessages] = useState<MailSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +20,7 @@ export function useMailFolder(folder: MailFolder, enabled: boolean) {
     setNextCursor(null);
 
     mailApi
-      .list(folder)
+      .list(folder, undefined, email)
       .then((page) => {
         if (!active) return;
         setMessages(page.messages);
@@ -32,7 +32,7 @@ export function useMailFolder(folder: MailFolder, enabled: boolean) {
     return () => {
       active = false;
     };
-  }, [folder, enabled, reloadToken]);
+  }, [folder, enabled, email, reloadToken]);
 
   const reload = useCallback(() => setReloadToken((token) => token + 1), []);
 
@@ -41,7 +41,7 @@ export function useMailFolder(folder: MailFolder, enabled: boolean) {
 
     setLoadingMore(true);
     try {
-      const page = await mailApi.list(folder, nextCursor);
+      const page = await mailApi.list(folder, nextCursor, email);
       setMessages((current) => [...current, ...page.messages]);
       setNextCursor(page.nextCursor);
     } catch (error) {
@@ -49,7 +49,7 @@ export function useMailFolder(folder: MailFolder, enabled: boolean) {
     } finally {
       setLoadingMore(false);
     }
-  }, [folder, nextCursor, loadingMore]);
+  }, [folder, nextCursor, loadingMore, email]);
 
   const patchMessage = useCallback((id: string, patch: Partial<MailSummary>) => {
     setMessages((current) =>
