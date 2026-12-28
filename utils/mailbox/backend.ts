@@ -18,8 +18,12 @@ export async function mailboxBackendRequest<T>(
     (error as Error & { status?: number }).status = 409;
     throw error;
   }
-  const ownerQuery = identity?.isOwner ? (path.includes('?') ? '&' : '?') + 'portal_owner=true' : '';
-  return backendRequest<T>(`/mail${path}${ownerQuery}`, method, body, { 'x-discord-id': discordId });
+  const ownerQuery = identity?.isOwner
+    ? (path.includes('?') ? '&' : '?') + 'portal_owner=true'
+    : '';
+  return backendRequest<T>(`/mail${path}${ownerQuery}`, method, body, {
+    'x-discord-id': discordId,
+  });
 }
 
 export function mailboxErrorStatus(error: unknown): number {

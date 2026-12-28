@@ -6,13 +6,16 @@ import type { NextPage } from 'next';
 import Head from 'next/head';
 
 export const getServerSideProps = withAuthSsr(async ({ req }) => {
-  if (!req.auth.session?.user?.isOwner) return { redirect: { destination: '/mail', permanent: false } };
+  if (!req.auth.session?.user?.isOwner)
+    return { redirect: { destination: '/mail', permanent: false } };
   return { props: {} };
 });
 
 const MailAdministration: NextPage = () => (
   <>
-    <Head><title>Mail administration | Parkside Management</title></Head>
+    <Head>
+      <title>Mail administration | Parkside Management</title>
+    </Head>
     <Topbar />
     <main className='min-h-[calc(100vh-4rem)] bg-zinc-50 px-4 py-8 dark:bg-zinc-950 sm:px-6 lg:px-8'>
       <div className='mx-auto max-w-5xl'>
@@ -24,7 +27,8 @@ const MailAdministration: NextPage = () => (
             <IconMail size={23} /> Parkside Mail
           </h1>
           <p className='mt-1 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400'>
-            Mailbox assignments and delivery are managed by the Parkside backend. Suspend or restore an assigned mailbox below.
+            Mailbox assignments and delivery are managed by the Parkside backend. Suspend or restore
+            an assigned mailbox below.
           </p>
         </div>
         <section className='rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60'>

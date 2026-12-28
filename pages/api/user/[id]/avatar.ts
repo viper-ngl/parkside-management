@@ -1,5 +1,5 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
 import prisma from '@/utils/database';
+import type { NextApiRequest, NextApiResponse } from 'next';
 
 const ALLOWED_SIZES = new Set([
   '48x48',
@@ -39,13 +39,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     // Reuse the thumbnail already stored by the member sync before calling Roblox.
     // This avoids turning every avatar render into a live dependency on the thumbnails API.
-    const stored = await prisma.user.findUnique({
-      where: { userid: BigInt(id) },
-      select: { picture: true },
-    }).catch((error) => {
-      console.warn('[Avatar] Could not read stored thumbnail', { id, message: error?.message });
-      return null;
-    });
+    const stored = await prisma.user
+      .findUnique({
+        where: { userid: BigInt(id) },
+        select: { picture: true },
+      })
+      .catch((error) => {
+        console.warn('[Avatar] Could not read stored thumbnail', { id, message: error?.message });
+        return null;
+      });
     if (stored?.picture) {
       try {
         const cachedUrl = new URL(stored.picture);
@@ -101,6 +103,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.redirect(302, imageUrl.toString());
   } catch (error) {
     console.error('[Avatar] Thumbnail lookup failed for user', id, error);
-    return res.status(503).setHeader('Cache-Control', 'public, max-age=30').end('Avatar lookup temporarily unavailable');
+    return res
+      .status(503)
+      .setHeader('Cache-Control', 'public, max-age=30')
+      .end('Avatar lookup temporarily unavailable');
   }
 }

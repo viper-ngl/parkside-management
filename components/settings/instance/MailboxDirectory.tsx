@@ -85,7 +85,8 @@ export default function MailboxDirectory({ enabled }: { enabled: boolean }) {
       <div>
         <h4 className='text-sm font-semibold text-zinc-900 dark:text-white'>Mailbox access</h4>
         <p className='mt-1 text-xs text-zinc-500 dark:text-zinc-400'>
-          Suspend a mailbox to block access to the assigned Parkside mailbox without removing the staff account.
+          Suspend a mailbox to block access to the assigned Parkside mailbox without removing the
+          staff account.
         </p>
       </div>
 

@@ -1,17 +1,54 @@
 import { withAuth } from '@/lib/withAuth';
-import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { AuthenticatedRequest } from '@/lib/withAuth';
+import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 
 export default withAuth(async (req: AuthenticatedRequest, res) => {
-  if (req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (req.method !== 'GET')
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
   try {
-    const account = await mailboxBackendRequest<{ assigned?: boolean; email?: string | null; suspended?: boolean }>(req, '/me', 'GET');
-    if (account.suspended) return res.json({ success: true, enabled: false, suspended: true, address: account.email ?? null, unread: 0 });
-    if (!account.assigned || !account.email) return res.json({ success: true, enabled: false, suspended: false, address: null, unread: 0 });
-    const inbox = await mailboxBackendRequest<{ messages?: Array<{ unread?: boolean }> }>(req, '/messages?folder=INBOX', 'GET');
-    return res.json({ success: true, enabled: true, suspended: false, address: account.email, unread: (inbox.messages ?? []).filter((message) => message.unread).length });
+    const account = await mailboxBackendRequest<{
+      assigned?: boolean;
+      email?: string | null;
+      suspended?: boolean;
+    }>(req, '/me', 'GET');
+    if (account.suspended)
+      return res.json({
+        success: true,
+        enabled: false,
+        suspended: true,
+        address: account.email ?? null,
+        unread: 0,
+      });
+    if (!account.assigned || !account.email)
+      return res.json({
+        success: true,
+        enabled: false,
+        suspended: false,
+        address: null,
+        unread: 0,
+      });
+    const inbox = await mailboxBackendRequest<{ messages?: Array<{ unread?: boolean }> }>(
+      req,
+      '/messages?folder=INBOX',
+      'GET',
+    );
+    return res.json({
+      success: true,
+      enabled: true,
+      suspended: false,
+      address: account.email,
+      unread: (inbox.messages ?? []).filter((message) => message.unread).length,
+    });
   } catch (error: any) {
-    console.error('[MAIL] Backend summary failed:', { status: error?.status, message: error?.message });
-    return res.status(mailboxErrorStatus(error)).json({ success: false, error: error?.message || 'Parkside Mail is temporarily unavailable.' });
+    console.error('[MAIL] Backend summary failed:', {
+      status: error?.status,
+      message: error?.message,
+    });
+    return res
+      .status(mailboxErrorStatus(error))
+      .json({
+        success: false,
+        error: error?.message || 'Parkside Mail is temporarily unavailable.',
+      });
   }
 });
