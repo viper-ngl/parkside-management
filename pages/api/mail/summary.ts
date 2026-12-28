@@ -10,6 +10,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
       assigned?: boolean;
       email?: string | null;
       suspended?: boolean;
+      mailboxes?: string[];
     }>(req, '/me', 'GET');
     if (account.suspended)
       return res.json({
@@ -17,6 +18,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
         enabled: false,
         suspended: true,
         address: account.email ?? null,
+        mailboxes: account.mailboxes ?? [],
         unread: 0,
       });
     if (!account.assigned || !account.email)
@@ -25,6 +27,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
         enabled: false,
         suspended: false,
         address: null,
+        mailboxes: account.mailboxes ?? [],
         unread: 0,
       });
     const inbox = await mailboxBackendRequest<{ messages?: Array<{ unread?: boolean }> }>(
@@ -37,6 +40,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
       enabled: true,
       suspended: false,
       address: account.email,
+      mailboxes: account.mailboxes ?? [account.email],
       unread: (inbox.messages ?? []).filter((message) => message.unread).length,
     });
   } catch (error: any) {
