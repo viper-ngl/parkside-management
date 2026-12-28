@@ -4,6 +4,10 @@ import prisma from '@/utils/database';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { NextApiResponse } from 'next';
 
+function robloxAvatarUrl(robloxId: string | null | undefined): string | null {
+  return robloxId ? `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(robloxId)}&width=150&height=150&format=png` : null;
+}
+
 function discordAvatarUrl(discordId: string, avatar: string | null | undefined): string {
   if (avatar) {
     const extension = avatar.startsWith('a_') ? 'gif' : 'png';
@@ -80,7 +84,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             profile?.user?.username ||
             item.roblox_username ||
             discordId,
-          picture: profile?.user?.picture || discordAvatarUrl(discordId, profile?.avatar),
+          picture: profile?.user?.picture || robloxAvatarUrl(profile?.user?.userid?.toString()) || discordAvatarUrl(discordId, profile?.avatar),
           address: item.email || null,
           suspended: item.suspended === true,
         };
@@ -148,7 +152,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             String(
               result.discord_name || linked?.user?.username || result.roblox_username || discordId,
             ),
-          picture: linked?.user?.picture || discordAvatarUrl(discordId, linked?.avatar),
+          picture: linked?.user?.picture || robloxAvatarUrl(linked?.user?.userid?.toString()) || discordAvatarUrl(discordId, linked?.avatar),
           address: result.email || null,
           suspended: result.suspended === true,
         },
