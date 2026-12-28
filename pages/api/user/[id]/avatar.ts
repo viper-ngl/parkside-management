@@ -85,17 +85,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const image = payload.data?.[0];
 
     if (!image?.imageUrl || image.state !== 'Completed') {
-      return res
-        .status(404)
-        .setHeader('Cache-Control', 'public, max-age=30')
-        .end('Avatar not ready');
+      res.setHeader('Cache-Control', 'public, max-age=30');
+      return res.redirect(302, '/favicon.png');
     }
 
     // Only redirect to Roblox's official image CDN; never accept a caller URL.
     const imageUrl = new URL(image.imageUrl);
     if (imageUrl.protocol !== 'https:' || !/(^|\.)rbxcdn\.com$/i.test(imageUrl.hostname)) {
       console.error('[Avatar] Roblox returned an unexpected image host for user', id);
-      return res.status(502).end('Invalid avatar image host');
+      res.setHeader('Cache-Control', 'public, max-age=30');
+      return res.redirect(302, '/favicon.png');
     }
 
     res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
