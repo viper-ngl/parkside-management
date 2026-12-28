@@ -140,7 +140,16 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         },
       });
 
-      const discordConnection = dbuser?.discordUser
+      const discordConnection: {
+        discord_id: string;
+        discord_username: string;
+        discord_avatar: string | null;
+        bloxlink_roblox_id?: string | null;
+        bloxlink_roblox_username?: string | null;
+        bloxlink_group_role?: string | null;
+        bloxlink_group_rank?: number;
+        bloxlink_status?: string;
+      } | null = dbuser?.discordUser
         ? {
             discord_id: dbuser.discordUser.discordUserId,
             discord_username: dbuser.discordUser.username,
