@@ -9,6 +9,7 @@ type User = {
   userId: number;
   username: string;
   canMakeWorkspace: boolean;
+  isOwner: boolean;
   displayname: string;
   thumbnail: string;
   registered: boolean;
@@ -235,6 +236,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           thumbnail: roblox.thumbnail,
 
           canMakeWorkspace: dbuser?.isOwner ?? false,
+          isOwner: dbuser?.isOwner ?? false,
           registered: dbuser?.registered ?? false,
 
           birthdayDay: dbuser?.birthdayDay ?? null,
