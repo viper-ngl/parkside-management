@@ -14,6 +14,7 @@ import RecipientInput from './RecipientInput';
 type ComposeDialogProps = {
   draft: ComposeDraft | null;
   from: string;
+  email?: string;
   onClose: () => void;
   onSent: () => void;
 };
@@ -43,7 +44,7 @@ function FieldRow({
   );
 }
 
-export default function ComposeDialog({ draft, from, onClose, onSent }: ComposeDialogProps) {
+export default function ComposeDialog({ draft, from, email, onClose, onSent }: ComposeDialogProps) {
   const [to, setTo] = useState<string[]>([]);
   const [cc, setCc] = useState<string[]>([]);
   const [showCc, setShowCc] = useState(false);
@@ -68,7 +69,7 @@ export default function ComposeDialog({ draft, from, onClose, onSent }: ComposeD
   const send = async () => {
     setSending(true);
     try {
-      await mailApi.send({ to, cc, subject, body, inReplyTo: draft?.inReplyTo });
+      await mailApi.send({ to, cc, subject, body, inReplyTo: draft?.inReplyTo }, email);
       toast.success('Message sent');
       onSent();
     } catch (error) {
