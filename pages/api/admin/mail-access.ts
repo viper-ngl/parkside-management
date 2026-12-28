@@ -4,6 +4,15 @@ import prisma from '@/utils/database';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { NextApiResponse } from 'next';
 
+function discordAvatarUrl(discordId: string, avatar: string | null | undefined): string {
+  if (avatar) {
+    const extension = avatar.startsWith('a_') ? 'gif' : 'png';
+    return `https://cdn.discordapp.com/avatars/${discordId}/${avatar}.${extension}?size=128`;
+  }
+  const defaultAvatar = Number((BigInt(discordId) >> 22n) % 6n);
+  return `https://cdn.discordapp.com/embed/avatars/${defaultAvatar}.png`;
+}
+
 export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
   const owner = await prisma.user.findUnique({
     where: { userid: req.auth.userId },
@@ -17,7 +26,28 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const result = await mailboxBackendRequest<{
         grants?: Array<{ discordId: string; email: string; suspended: boolean }>;
       }>(req, '/admin/access', 'GET');
-      return res.json({ success: true, grants: result.grants ?? [] });
+      const grants = result.grants ?? [];
+      const discordIds = [...new Set(grants.map((grant) => String(grant.discordId)))].filter((id) =>
+        /^\d{15,25}$/.test(id),
+      );
+      const profiles = discordIds.length
+        ? await prisma.discordUser.findMany({
+            where: { discordUserId: { in: discordIds.map((id) => BigInt(id)) } },
+            select: { discordUserId: true, username: true, avatar: true },
+          })
+        : [];
+      const byDiscord = new Map(profiles.map((profile) => [profile.discordUserId.toString(), profile]));
+      return res.json({
+        success: true,
+        grants: grants.map((grant) => {
+          const profile = byDiscord.get(String(grant.discordId));
+          return {
+            ...grant,
+            username: profile?.username || String(grant.discordId),
+            avatarUrl: discordAvatarUrl(String(grant.discordId), profile?.avatar),
+          };
+        }),
+      });
     }
     if (req.method === 'POST' || req.method === 'DELETE') {
       if (!validateCsrf(req, res))
