@@ -10,6 +10,7 @@ export async function backendRequest<T>(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   body?: unknown,
+  extraHeaders: Record<string, string> = {},
 ): Promise<T> {
   const secret = process.env.BOT_SECRET;
   if (!secret) throw new Error('Parkside backend authentication is not configured.');
@@ -19,6 +20,7 @@ export async function backendRequest<T>(
     headers: {
       'x-bot-secret': secret,
       accept: 'application/json',
+      ...extraHeaders,
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
