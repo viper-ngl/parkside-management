@@ -52,11 +52,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           // has not yet been mirrored into the Management database.
           userId: item.roblox_id || discordId,
           discordId,
-          username:
-            profile?.username ||
-            item.roblox_username ||
-            item.discord_name ||
-            discordId,
+          username: profile?.username || item.roblox_username || item.discord_name || discordId,
           picture: profile?.picture || null,
           address: item.email || null,
           suspended: item.suspended === true,
@@ -87,12 +83,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           user: { select: { userid: true, username: true, picture: true } },
         },
       });
-      const result = await mailboxBackendRequest<any>(
-        req,
-        `/admin/assign/${discordId}`,
-        'PATCH',
-        { suspended: req.body.suspended },
-      );
+      const result = await mailboxBackendRequest<any>(req, `/admin/assign/${discordId}`, 'PATCH', {
+        suspended: req.body.suspended,
+      });
       return res.json({
         success: true,
         mailbox: {
