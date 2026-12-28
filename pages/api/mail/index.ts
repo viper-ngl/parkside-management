@@ -7,12 +7,14 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   const requested =
     (Array.isArray(req.query.folder) ? req.query.folder[0] : req.query.folder) === 'sent';
+  const rawEmail = Array.isArray(req.query.email) ? req.query.email[0] : req.query.email;
+  const emailQuery = typeof rawEmail === 'string' && rawEmail ? `&email=${encodeURIComponent(rawEmail)}` : '';
   try {
     let folder = 'INBOX';
     if (requested) {
       const result = await mailboxBackendRequest<{
         folders?: Array<{ id?: string; name?: string; specialUse?: string | null }>;
-      }>(req, '/folders', 'GET');
+      }>(req, `/folders?${emailQuery.replace(/^&/, '')}`, 'GET');
       const sent = (result.folders ?? []).find(
         (item) =>
           item.specialUse?.toLowerCase() === '\\sent' ||
@@ -23,7 +25,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
     }
     const result = await mailboxBackendRequest<{ messages?: Array<any> }>(
       req,
-      `/messages?folder=${encodeURIComponent(folder)}`,
+      `/messages?folder=${encodeURIComponent(folder)}${emailQuery}`,
       'GET',
     );
     const messages = (result.messages ?? []).map((item) => ({
