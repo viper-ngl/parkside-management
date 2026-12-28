@@ -1,47 +1,48 @@
 import { withAuth } from '@/lib/withAuth';
+import type { AuthenticatedRequest } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
-import prisma from '@/utils/database';
-import { resolveMailboxPeers } from '@/utils/mailbox/avatars';
-import { detailWithPeer, peerAddressesForRow } from '@/utils/mailbox/messages';
-import { queryString, requireUserMailbox } from '@/utils/mailbox/request';
+import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 
-export default withAuth(async (req, res) => {
-  if (!validateCsrf(req, res)) {
-    return res.status(403).json({ success: false, error: 'Invalid origin' });
-  }
+function parseId(value: unknown): { folder: string; uid: number } | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== 'string') return null;
+  const match = raw.match(/^(INBOX|Sent)~(\d+)$/);
+  if (!match) return null;
+  const uid = Number(match[2]);
+  return Number.isSafeInteger(uid) && uid > 0 ? { folder: match[1], uid } : null;
+}
 
-  const mailbox = await requireUserMailbox(req, res);
-  if (!mailbox) return;
-
-  const where = { id: queryString(req.query.id) ?? '', userId: mailbox.userId };
-
-  if (req.method === 'GET') {
-    const message = await prisma.mailMessage.findFirst({ where });
-    if (!message) return res.status(404).json({ success: false, error: 'Message not found' });
-
-    const peers = await resolveMailboxPeers(peerAddressesForRow(message), mailbox.config.domain);
-
-    return res.json({ success: true, message: detailWithPeer(message, peers) });
-  }
-
-  if (req.method === 'PATCH') {
-    if (typeof req.body?.read !== 'boolean') {
-      return res.status(400).json({ success: false, error: 'Provide a read value' });
+export default withAuth(async (req: AuthenticatedRequest, res) => {
+  const parsed = parseId(req.query.id);
+  if (!parsed) return res.status(400).json({ success: false, error: 'Invalid message ID' });
+  if (req.method !== 'GET' && !validateCsrf(req, res)) return res.status(403).json({ success: false, error: 'Invalid origin' });
+  try {
+    if (req.method === 'GET') {
+      const result = await mailboxBackendRequest<{ message?: any }>(req, `/message?uid=${parsed.uid}&folder=${encodeURIComponent(parsed.folder)}`, 'GET');
+      const item = result.message ?? {};
+      const from = String(item.from ?? '');
+      const to = String(item.to ?? '');
+      return res.json({ success: true, message: {
+        id: `${parsed.folder}~${parsed.uid}`, direction: parsed.folder === 'Sent' ? 'outbound' : 'inbound',
+        from, to: to ? to.split(',').map((value) => value.trim()) : [], subject: String(item.subject || '(No subject)'),
+        preview: String(item.text || '').slice(0, 180), read: true, hasAttachments: false,
+        createdAt: item.date ? new Date(item.date).toISOString() : new Date().toISOString(),
+        avatarUrl: null, peerName: null, cc: [], text: item.text ?? '', html: null, attachments: [],
+      }});
     }
-
-    const { count } = await prisma.mailMessage.updateMany({
-      where,
-      data: { read: req.body.read },
-    });
-    if (count === 0) return res.status(404).json({ success: false, error: 'Message not found' });
-
-    return res.json({ success: true });
+    if (req.method === 'PATCH') {
+      if (typeof req.body?.read !== 'boolean') return res.status(400).json({ success: false, error: 'Provide a read value' });
+      await mailboxBackendRequest(req, '/actions', 'POST', { action: req.body.read ? 'read' : 'unread', uid: parsed.uid, folder: parsed.folder });
+      return res.json({ success: true });
+    }
+    if (req.method === 'DELETE') {
+      await mailboxBackendRequest(req, '/actions', 'POST', { action: 'delete', uid: parsed.uid, folder: parsed.folder });
+      return res.json({ success: true });
+    }
+    res.setHeader('Allow', 'GET, PATCH, DELETE');
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  } catch (error: any) {
+    console.error('[MAIL] Backend message operation failed:', { method: req.method, status: error?.status, message: error?.message });
+    return res.status(mailboxErrorStatus(error)).json({ success: false, error: error?.message || 'The message could not be loaded.' });
   }
-
-  if (req.method === 'DELETE') {
-    await prisma.mailMessage.deleteMany({ where });
-    return res.json({ success: true });
-  }
-
-  return res.status(405).json({ success: false, error: 'Method not allowed' });
 });
