@@ -1,6 +1,7 @@
 import MailboxDirectory from '@/components/settings/instance/MailboxDirectory';
 import Topbar from '@/components/topbar';
 import { withAuthSsr } from '@/lib/withAuth';
+import MailAccessPanel from '@/components/settings/MailAccessPanel';
 import { IconMail, IconShieldCheck } from '@tabler/icons-react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
@@ -33,6 +34,9 @@ const MailAdministration: NextPage = () => (
         </div>
         <section className='rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60'>
           <MailboxDirectory enabled />
+        </section>
+        <section className='mt-5 rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60'>
+          <MailAccessPanel />
         </section>
       </div>
     </main>
