@@ -45,12 +45,19 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       );
       const mailboxes = assignments.flatMap((item) => {
         const discordId = String(item.discord_id || '');
-        const profile = byDiscord.get(discordId);
-        if (!profile?.user) return [];
+        if (!/^\\d{15,25}$/.test(discordId)) return [];
+        const profile = byDiscord.get(discordId)?.user;
         const row = {
-          userId: profile.user.userid.toString(),
-          username: profile.user.username || item.roblox_username || item.discord_name || discordId,
-          picture: profile.user.picture,
+          // The backend assignment is authoritative even if the linked profile
+          // has not yet been mirrored into the Management database.
+          userId: item.roblox_id || discordId,
+          discordId,
+          username:
+            profile?.username ||
+            item.roblox_username ||
+            item.discord_name ||
+            discordId,
+          picture: profile?.picture || null,
           address: item.email || null,
           suspended: item.suspended === true,
         };
@@ -70,47 +77,31 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
     if (req.method === 'PATCH') {
       if (!validateCsrf(req, res))
         return res.status(403).json({ success: false, error: 'Invalid origin' });
-      const rawId = req.body?.userId;
-      if (
-        (typeof rawId !== 'string' && typeof rawId !== 'number') ||
-        typeof req.body?.suspended !== 'boolean'
-      ) {
+      const discordId = String(req.body?.discordId || '');
+      if (!/^\\d{15,25}$/.test(discordId) || typeof req.body?.suspended !== 'boolean') {
         return res.status(400).json({ success: false, error: 'Invalid request' });
       }
-      let userId: bigint;
-      try {
-        userId = BigInt(rawId);
-      } catch {
-        return res.status(400).json({ success: false, error: 'Invalid user id' });
-      }
-      if (userId <= 0n) return res.status(400).json({ success: false, error: 'Invalid user id' });
-      if (userId === req.auth.userId && req.body.suspended)
-        return res
-          .status(400)
-          .json({ success: false, error: 'You cannot suspend your own mailbox' });
       const linked = await prisma.discordUser.findUnique({
-        where: { robloxUserId: userId },
+        where: { discordUserId: BigInt(discordId) },
         select: {
-          discordUserId: true,
           user: { select: { userid: true, username: true, picture: true } },
         },
       });
-      if (!linked?.user)
-        return res
-          .status(404)
-          .json({ success: false, error: 'User does not have a linked Discord account' });
       const result = await mailboxBackendRequest<any>(
         req,
-        `/admin/assign/${linked.discordUserId.toString()}`,
+        `/admin/assign/${discordId}`,
         'PATCH',
         { suspended: req.body.suspended },
       );
       return res.json({
         success: true,
         mailbox: {
-          userId: linked.user.userid.toString(),
-          username: linked.user.username || String(linked.user.userid),
-          picture: linked.user.picture,
+          discordId,
+          userId: linked?.user?.userid.toString() || discordId,
+          username:
+            linked?.user?.username ||
+            String(result.roblox_username || result.discord_name || discordId),
+          picture: linked?.user?.picture || null,
           address: result.email || null,
           suspended: result.suspended === true,
         },
