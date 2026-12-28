@@ -1,6 +1,6 @@
+import { useMailSummary } from '@/hooks/useMailSummary';
 import { loginState, workspacestate } from '@/state';
 import { highResGroupLogo } from '@/utils/groupLogo';
-import { useMailSummary } from '@/hooks/useMailSummary';
 import { Menu, Listbox } from '@headlessui/react';
 import {
   IconHome,
