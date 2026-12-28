@@ -184,6 +184,9 @@ export default function MailAccessPanel() {
             <span className='block text-xs text-zinc-500'>Address will use the configured Parkside mail domain.</span>
           </label>
         )}
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>Search staff account
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder='Search Roblox or Discord username' className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white' />
+        </label>
         <label className='block space-y-1 text-xs font-medium text-zinc-500'>Staff member
           <select value={primaryPerson} onChange={(event) => setPrimaryPerson(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
             <option value=''>Search staff below, then select a result</option>
