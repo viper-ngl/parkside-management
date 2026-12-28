@@ -62,13 +62,11 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       meta: prismaError?.meta ?? null,
     });
     if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
-      return res
-        .status(503)
-        .json({
-          success: false,
-          error: 'The workspace database schema is out of date. Apply pending database migrations.',
-          code: prismaError.code,
-        });
+      return res.status(503).json({
+        success: false,
+        error: 'The workspace database schema is out of date. Apply pending database migrations.',
+        code: prismaError.code,
+      });
     }
     return res.status(500).json({ error: 'Internal server error' });
   }

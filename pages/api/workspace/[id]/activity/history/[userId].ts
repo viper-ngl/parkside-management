@@ -188,13 +188,11 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
       meta: prismaError?.meta ?? null,
     });
     if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
-      return res
-        .status(503)
-        .json({
-          success: false,
-          error: 'The activity database schema is out of date. Apply pending database migrations.',
-          code: prismaError.code,
-        });
+      return res.status(503).json({
+        success: false,
+        error: 'The activity database schema is out of date. Apply pending database migrations.',
+        code: prismaError.code,
+      });
     }
     return res.status(500).json({ success: false, error: 'Failed to fetch user activity history' });
   }

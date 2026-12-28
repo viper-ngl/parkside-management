@@ -39,12 +39,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       meta: prismaError?.meta ?? null,
     });
     if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
-      return res
-        .status(503)
-        .json({
-          success: false,
-          error: 'The workspace database schema is out of date. Apply pending database migrations.',
-        });
+      return res.status(503).json({
+        success: false,
+        error: 'The workspace database schema is out of date. Apply pending database migrations.',
+      });
     }
     return res.status(500).json({ success: false, error: 'Unable to load the workspace wall.' });
   }
