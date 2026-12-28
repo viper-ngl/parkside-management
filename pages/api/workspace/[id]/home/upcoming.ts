@@ -3,83 +3,46 @@ import prisma from '@/utils/database';
 import type { NextApiResponse } from 'next';
 
 export default withAuth(async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
-  if (!req.auth.userId) {
-    return res.status(401).json({ success: false, error: 'Unauthorized' });
-  }
+  if (req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  const raw = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
+  const workspaceGroupId = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0) return res.status(400).json({ success: false, error: 'Invalid workspace id' });
+  const daysRaw = Array.isArray(req.query.days) ? req.query.days[0] : req.query.days;
+  const days = typeof daysRaw === 'string' && /^\d+$/.test(daysRaw) ? Math.min(90, Math.max(1, Number(daysRaw))) : 7;
 
-  const workspaceGroupId = parseInt(req.query.id as string, 10);
-  if (!workspaceGroupId)
-    return res.status(400).json({ success: false, error: 'Invalid workspace id' });
+  try {
+    const userId = req.auth.userId;
+    const membership = await prisma.workspaceMember.findUnique({
+      where: { workspaceGroupId_userId: { workspaceGroupId, userId } },
+      select: { userId: true },
+    });
+    if (!membership) return res.status(403).json({ success: false, error: 'Not a workspace member' });
 
-  const userid = BigInt(req.auth.userId);
-  const membership = await prisma.workspaceMember.findFirst({
-    where: { workspaceGroupId, userId: userid },
-    select: { userId: true },
-  });
-  if (!membership) {
-    return res.status(403).json({ success: false, error: 'Not a workspace member' });
-  }
-
-  const memberBirthdays = await prisma.workspaceMember.findMany({
-    where: {
-      workspaceGroupId,
-      user: {
-        birthdayDay: { not: null },
-        birthdayMonth: { not: null },
+    const rows = await prisma.workspaceMember.findMany({
+      where: {
+        workspaceGroupId,
+        user: { birthdayDay: { not: null }, birthdayMonth: { not: null } },
       },
-    },
-    include: {
-      user: {
-        select: {
-          userid: true,
-          username: true,
-          picture: true,
-          birthdayDay: true,
-          birthdayMonth: true,
-        },
+      select: {
+        user: { select: { userid: true, username: true, picture: true, birthdayDay: true, birthdayMonth: true } },
       },
-    },
-  });
-
-  const today = new Date();
-  const todayY = today.getFullYear();
-
-  const filtered = memberBirthdays
-    .filter(
-      (m: (typeof memberBirthdays)[number]) =>
-        (m.user.birthdayDay ?? 0) > 0 && (m.user.birthdayMonth ?? 0) > 0,
-    )
-    .map((m: (typeof memberBirthdays)[number]) => {
-      const month = m.user.birthdayMonth as number;
-      const day = m.user.birthdayDay as number;
-      let next = new Date(todayY, month - 1, day);
-      if (next < new Date(todayY, today.getMonth(), today.getDate())) {
-        next = new Date(todayY + 1, month - 1, day);
-      }
+    });
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const birthdays = rows.flatMap(({ user }) => {
+      const month = user.birthdayMonth ?? 0;
+      const day = user.birthdayDay ?? 0;
+      if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1 || day > 31) return [];
+      let next = new Date(today.getFullYear(), month - 1, day);
+      if (next.getMonth() !== month - 1 || next.getDate() !== day) return [];
+      if (next < today) next = new Date(today.getFullYear() + 1, month - 1, day);
       const daysAway = Math.round((next.getTime() - today.getTime()) / 86400000);
-      return {
-        userid: m.user.userid.toString(),
-        username: m.user.username || m.user.userid.toString(),
-        picture: m.user.picture,
-        birthdayDay: m.user.birthdayDay,
-        birthdayMonth: m.user.birthdayMonth,
-        _daysAway: daysAway,
-      };
-    })
-    .sort((a: { _daysAway: number }, b: { _daysAway: number }) => a._daysAway - b._daysAway)
-    .map(
-      ({
-        _daysAway,
-        ...rest
-      }: {
-        _daysAway: number;
-        userid: string;
-        username: string;
-        picture: string | null;
-        birthdayDay: number | null;
-        birthdayMonth: number | null;
-      }) => rest,
-    ); // strip helper
-
-  res.json({ success: true, birthdays: filtered });
+      if (daysAway > days) return [];
+      return [{ userid: user.userid.toString(), username: user.username || user.userid.toString(), picture: user.picture, birthdayDay: user.birthdayDay, birthdayMonth: user.birthdayMonth, daysAway }];
+    }).sort((a, b) => a.daysAway - b.daysAway);
+    return res.status(200).json({ success: true, birthdays });
+  } catch (error: any) {
+    console.error('[Upcoming] Failed to load workspace birthdays', { workspaceGroupId, code: error?.code ?? null, message: error?.message ?? String(error) });
+    return res.status(503).json({ success: false, error: 'Upcoming workspace events are temporarily unavailable.' });
+  }
 });
