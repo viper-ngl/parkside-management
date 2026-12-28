@@ -102,7 +102,16 @@ export default withPermissionCheck(async function handler(
     const pendingCount = policies.filter((p) => p.acknowledgments.length === 0).length;
     return res.status(200).json({ success: true, count: pendingCount });
   } catch (error) {
-    console.error('Error fetching pending policy count:', error);
+    const prismaError = error as { code?: string; message?: string; meta?: unknown };
+    console.error('[Pending Policies] Database query failed:', {
+      workspaceGroupId,
+      code: prismaError?.code ?? null,
+      message: prismaError?.message ?? String(error),
+      meta: prismaError?.meta ?? null,
+    });
+    if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+      return res.status(503).json({ success: false, error: 'The workspace database schema is out of date. Apply pending database migrations.', code: prismaError.code });
+    }
     return res.status(500).json({ success: false, error: 'Internal server error' });
   }
 });
