@@ -21,7 +21,7 @@ async function loadOpenCloud() {
 
 async function loadNoblox() {
   nobloxModule ??= import('noblox.js');
-  return (await nobloxModule).default;
+  return await nobloxModule;
 }
 
 let nobloxRequestCount = 0;
