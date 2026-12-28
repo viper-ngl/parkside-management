@@ -5,7 +5,8 @@ import type { AuthenticatedRequest } from '@/lib/withAuth';
 export default withAuth(async (req: AuthenticatedRequest, res) => {
   if (req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
   try {
-    const account = await mailboxBackendRequest<{ assigned?: boolean; email?: string | null }>(req, '/me', 'GET');
+    const account = await mailboxBackendRequest<{ assigned?: boolean; email?: string | null; suspended?: boolean }>(req, '/me', 'GET');
+    if (account.suspended) return res.json({ success: true, enabled: false, suspended: true, address: account.email ?? null, unread: 0 });
     if (!account.assigned || !account.email) return res.json({ success: true, enabled: false, suspended: false, address: null, unread: 0 });
     const inbox = await mailboxBackendRequest<{ messages?: Array<{ unread?: boolean }> }>(req, '/messages?folder=INBOX', 'GET');
     return res.json({ success: true, enabled: true, suspended: false, address: account.email, unread: (inbox.messages ?? []).filter((message) => message.unread).length });
