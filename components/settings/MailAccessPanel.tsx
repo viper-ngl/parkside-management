@@ -27,7 +27,7 @@ export default function MailAccessPanel() {
   const [people, setPeople] = useState<Person[]>([]);
   const [mailboxes, setMailboxes] = useState<string[]>([]);
   const [query, setQuery] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('');\n  const [department, setDepartment] = useState('');\n  const [primaryEmail, setPrimaryEmail] = useState('');\n  const [primaryPerson, setPrimaryPerson] = useState('');\n  const [assignmentMode, setAssignmentMode] = useState<'existing' | 'create'>('existing');\n  const [newMailboxName, setNewMailboxName] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -47,7 +47,7 @@ export default function MailAccessPanel() {
         ),
       ] as string[];
       setMailboxes(addresses);
-      setEmail((current) => current || addresses[0] || '');
+      setEmail((current) => current || addresses[0] || '');\n      setPrimaryEmail((current) => current || addresses.find((address) => !current) || '');
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Could not load mailbox access');
     } finally {
@@ -97,7 +97,7 @@ export default function MailAccessPanel() {
     if (!email || selected.length === 0) return;
     setSaving(true);
     try {
-      await axios.post('/api/admin/mail-access', { email, discordIds: selected });
+      await axios.post('/api/admin/mail-access', { email, discordIds: selected, ...(department ? { department } : {}) });
       toast.success(
         `Access granted to ${selected.length} staff member${selected.length === 1 ? '' : 's'}`,
       );
@@ -110,6 +110,25 @@ export default function MailAccessPanel() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const assignPrimary = async () => {
+    if (!primaryPerson) return;
+    setSaving(true);
+    try {
+      if (assignmentMode === 'create') {
+        await axios.post('/api/admin/mailboxes', { action: 'create', discordId: primaryPerson, username: newMailboxName });
+        toast.success('New mailbox created and assigned');
+      } else {
+        await axios.post('/api/admin/mailboxes', { action: 'assign', discordId: primaryPerson, email: primaryEmail });
+        toast.success('Mailbox assigned');
+      }
+      setPrimaryPerson('');
+      setNewMailboxName('');
+      await load();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not assign mailbox');
+    } finally { setSaving(false); }
   };
 
   const remove = async (grant: Grant) => {
@@ -144,6 +163,37 @@ export default function MailAccessPanel() {
       </div>
 
       <div className='space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-white/10'>
+        <div>
+          <h4 className='text-sm font-semibold text-zinc-900 dark:text-white'>Individual mailbox assignment</h4>
+          <p className='mt-1 text-xs text-zinc-500'>Assign one existing email to one staff member, or create a new Parkside address for them.</p>
+        </div>
+        <div className='flex flex-wrap gap-2'>
+          <button type='button' onClick={() => setAssignmentMode('existing')} className={`rounded-lg px-3 py-2 text-xs font-medium ${assignmentMode === 'existing' ? 'bg-primary text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-zinc-300'}`}>Assign existing email</button>
+          <button type='button' onClick={() => setAssignmentMode('create')} className={`rounded-lg px-3 py-2 text-xs font-medium ${assignmentMode === 'create' ? 'bg-primary text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-white/5 dark:text-zinc-300'}`}>Create new email</button>
+        </div>
+        {assignmentMode === 'existing' ? (
+          <label className='block space-y-1 text-xs font-medium text-zinc-500'>Existing mailbox
+            <select value={primaryEmail} onChange={(event) => setPrimaryEmail(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
+              <option value=''>Select an available mailbox</option>
+              {mailboxes.map((address) => <option key={address} value={address}>{address}</option>)}
+            </select>
+          </label>
+        ) : (
+          <label className='block space-y-1 text-xs font-medium text-zinc-500'>New mailbox username
+            <input value={newMailboxName} onChange={(event) => setNewMailboxName(event.target.value)} placeholder='e.g. alex' className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white' />
+            <span className='block text-xs text-zinc-500'>Address will use the configured Parkside mail domain.</span>
+          </label>
+        )}
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>Staff member
+          <select value={primaryPerson} onChange={(event) => setPrimaryPerson(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
+            <option value=''>Search staff below, then select a result</option>
+            {people.map((person) => <option key={person.discordId} value={person.discordId}>{person.username} (@{person.discordUsername})</option>)}
+          </select>
+        </label>
+        <button type='button' disabled={saving || !primaryPerson || (assignmentMode === 'existing' ? !primaryEmail : !newMailboxName.trim())} onClick={() => void assignPrimary()} className='rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50'>{saving ? 'Saving…' : assignmentMode === 'create' ? 'Create and assign mailbox' : 'Assign mailbox'}</button>
+      </div>
+
+      <div className='space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-white/10'>
         <label className='block space-y-1 text-xs font-medium text-zinc-500'>
           Mailbox email
           <select
@@ -173,6 +223,20 @@ export default function MailAccessPanel() {
               className='w-full rounded-lg border border-zinc-200 bg-transparent py-2.5 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-primary dark:border-white/10 dark:text-white'
             />
           </div>
+        </label>
+        <label className='block space-y-1 text-xs font-medium text-zinc-500'>
+          Optional department access
+          <select value={department} onChange={(event) => setDepartment(event.target.value)} className='w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm text-zinc-900 dark:border-white/10 dark:text-white'>
+            <option value=''>Selected people only</option>
+            <option value='Senior Management'>Senior Management</option>
+            <option value='Development'>Development</option>
+            <option value='Intern Corporate'>Intern Corporate</option>
+            <option value='Human Resources'>Human Resources</option>
+            <option value='Operations'>Operations</option>
+            <option value='Marketing'>Marketing</option>
+            <option value='Public Relations'>Public Relations</option>
+          </select>
+          <span className='block text-xs text-zinc-500'>Selecting a department grants the mailbox to its eligible members as well as any individually selected people.</span>
         </label>
         {searching && (
           <div className='flex items-center gap-2 text-xs text-zinc-500'>
