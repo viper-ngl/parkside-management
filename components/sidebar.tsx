@@ -823,6 +823,27 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                         )}
                       </Menu.Item>
                     )}
+                    {login?.isOwner && (
+                      <Menu.Item>
+                        {({ active }) => (
+                          <button
+                            type='button'
+                            onClick={() => router.push('/mail/admin')}
+                            className={clsx(
+                              'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
+                              active
+                                ? 'bg-zinc-100 text-zinc-900 dark:bg-white/5 dark:text-white'
+                                : 'text-zinc-700 dark:text-zinc-300',
+                            )}
+                          >
+                            <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-zinc-400'>
+                              <IconMail className='h-3.5 w-3.5' stroke={1.75} />
+                            </span>
+                            <span className='min-w-0 flex-1'>Mail system settings</span>
+                          </button>
+                        )}
+                      </Menu.Item>
+                    )}
 
                     <Menu.Item>
                       {({ active }) => (
