@@ -1,7 +1,5 @@
 import packageInfo from '@/package.json';
-import { OpenCloud } from '@relatiohq/opencloud';
 import axios from 'axios';
-import noblox from 'noblox.js';
 
 interface groupAlly {
   relatedGroups: {
@@ -10,6 +8,21 @@ interface groupAlly {
   nextRowIndex: 0;
 }
 const TIMEOUT_MS = 12000;
+
+// These SDKs are large and are only needed by a subset of Roblox operations.
+// Keep them out of the Worker's eager startup graph and load them on demand.
+let openCloudModule: Promise<typeof import('@relatiohq/opencloud')> | null = null;
+let nobloxModule: Promise<typeof import('noblox.js')> | null = null;
+
+async function loadOpenCloud() {
+  openCloudModule ??= import('@relatiohq/opencloud');
+  return openCloudModule;
+}
+
+async function loadNoblox() {
+  nobloxModule ??= import('noblox.js');
+  return (await nobloxModule).default;
+}
 
 let nobloxRequestCount = 0;
 let nobloxRateLimitReset = Date.now();
@@ -64,6 +77,7 @@ export interface UserRankInfo {
 }
 
 export async function initiateClient(apiKey: string) {
+  const { OpenCloud } = await loadOpenCloud();
   const Client = new OpenCloud({
     apiKey,
     userAgent: `${packageInfo.name}/${packageInfo.version}`,
@@ -140,6 +154,7 @@ export async function getUserRank(
         roleId: roleId,
       };
     } else {
+      const noblox = await loadNoblox();
       const [rank, roles] = await withTimeout<any>(
         Promise.all([
           noblox.getRankInGroup(Number(groupid), Number(userid)),
@@ -177,6 +192,7 @@ export async function getRobloxUserInfo(
   apiKey?: string,
 ): Promise<RobloxUserInfo> {
   const fromNoblox = async () => {
+    const noblox = await loadNoblox();
     await waitForNobloxRateLimit();
     const userInfo = await withTimeout<any>(noblox.getUserInfo(Number(id)));
     return userInfoFromNobloxPayload(userInfo);
