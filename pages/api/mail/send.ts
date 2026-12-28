@@ -30,6 +30,7 @@ export default withAuth(async (req: AuthenticatedRequest, res) => {
       groupIds: [],
       subject,
       text: body,
+      email: req.body?.email,
     });
     return res.json({
       success: true,
