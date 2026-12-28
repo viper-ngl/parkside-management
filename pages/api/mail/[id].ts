@@ -9,7 +9,9 @@ function parseId(value: unknown): { folder: string; uid: number } | null {
   const match = raw.match(/^(INBOX|Sent)~(\d+)$/);
   if (!match) return null;
   const uid = Number(match[2]);
-  return Number.isSafeInteger(uid) && uid > 0 ? { folder: match[1], uid } : null;
+  const folder = match[1];
+  if (!folder || folder.length > 255 || /[\\u0000-\\u001f\\u007f]/.test(folder)) return null;
+  return Number.isSafeInteger(uid) && uid > 0 ? { folder, uid } : null;
 }
 
 export default withAuth(async (req: AuthenticatedRequest, res) => {
