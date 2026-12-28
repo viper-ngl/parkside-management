@@ -27,7 +27,12 @@ export default function MailAccessPanel() {
   const [people, setPeople] = useState<Person[]>([]);
   const [mailboxes, setMailboxes] = useState<string[]>([]);
   const [query, setQuery] = useState('');
-  const [email, setEmail] = useState('');\n  const [department, setDepartment] = useState('');\n  const [primaryEmail, setPrimaryEmail] = useState('');\n  const [primaryPerson, setPrimaryPerson] = useState('');\n  const [assignmentMode, setAssignmentMode] = useState<'existing' | 'create'>('existing');\n  const [newMailboxName, setNewMailboxName] = useState('');
+  const [email, setEmail] = useState('');
+  const [department, setDepartment] = useState('');
+  const [primaryEmail, setPrimaryEmail] = useState('');
+  const [primaryPerson, setPrimaryPerson] = useState('');
+  const [assignmentMode, setAssignmentMode] = useState<'existing' | 'create'>('existing');
+  const [newMailboxName, setNewMailboxName] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -47,7 +52,8 @@ export default function MailAccessPanel() {
         ),
       ] as string[];
       setMailboxes(addresses);
-      setEmail((current) => current || addresses[0] || '');\n      setPrimaryEmail((current) => current || addresses.find((address) => !current) || '');
+      setEmail((current) => current || addresses[0] || '');
+      setPrimaryEmail((current) => current || addresses.find((address) => !current) || '');
     } catch (error: any) {
       toast.error(error?.response?.data?.error || 'Could not load mailbox access');
     } finally {
@@ -82,11 +88,6 @@ export default function MailAccessPanel() {
       window.clearTimeout(timer);
     };
   }, [query]);
-
-  const selectedPeople = useMemo(
-    () => people.filter((person) => selected.includes(person.discordId)),
-    [people, selected],
-  );
 
   const toggle = (id: string) =>
     setSelected((current) =>
