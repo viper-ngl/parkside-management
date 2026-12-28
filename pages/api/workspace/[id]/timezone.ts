@@ -54,7 +54,16 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
 
     return res.status(200).json({ success: true, updated: false });
   } catch (error) {
-    console.error('Error updating timezone:', error);
+    const prismaError = error as { code?: string; message?: string; meta?: unknown };
+    console.error('[Workspace Timezone] Database operation failed:', {
+      workspaceGroupId: Number(id),
+      code: prismaError?.code ?? null,
+      message: prismaError?.message ?? String(error),
+      meta: prismaError?.meta ?? null,
+    });
+    if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
+      return res.status(503).json({ success: false, error: 'The workspace database schema is out of date. Apply pending database migrations.', code: prismaError.code });
+    }
     return res.status(500).json({ error: 'Internal server error' });
   }
 }
