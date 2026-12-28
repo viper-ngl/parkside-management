@@ -11,17 +11,6 @@ import LoadingScreen from '@/components/loading';
 import type { pageWithLayout } from '@/layoutTypes';
 import { workspacestate } from '@/state';
 import { getRGBFromTailwindColor, DEFAULT_THEME_RGB } from '@/utils/themeColor';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  PointElement,
-  LineElement,
-} from 'chart.js';
 import { ThemeProvider, useTheme } from 'next-themes';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
@@ -35,17 +24,6 @@ import AuthProvider from './AuthProvider';
 type AppPropsWithLayout = AppProps & {
   Component: pageWithLayout;
 };
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  PointElement,
-  LineElement,
-);
 
 function ColorThemeHandler() {
   const [workspace] = useRecoilState(workspacestate);
