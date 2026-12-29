@@ -1230,7 +1230,9 @@ export async function syncGroupMembers(
     });
 
     const existingRoleIds = new Set((existing?.roles ?? []).map((role) => role.id));
-    const missingRoles = workspaceRoles.filter((workspaceRole) => !existingRoleIds.has(workspaceRole.id));
+    const missingRoles = workspaceRoles.filter(
+      (workspaceRole) => !existingRoleIds.has(workspaceRole.id),
+    );
 
     await prisma.user.upsert({
       where: { userid: BigInt(userId) },
@@ -1391,7 +1393,9 @@ export async function checkSpecificUser(userID: number | bigint) {
     }
 
     const existingRoleIds = new Set(user.roles.map((assignedRole) => assignedRole.id));
-    const rolesToConnect = matchedRoles.filter((matchedRole) => !existingRoleIds.has(matchedRole.id));
+    const rolesToConnect = matchedRoles.filter(
+      (matchedRole) => !existingRoleIds.has(matchedRole.id),
+    );
     if (rolesToConnect.length > 0) {
       await prisma.user.update({
         where: { userid: BigInt(userID) },

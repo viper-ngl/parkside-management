@@ -211,7 +211,6 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
         error: 'Guest rank cannot be assigned to roles',
       });
     }
-
   }
 
   await prisma.role.updateMany({
