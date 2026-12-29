@@ -74,7 +74,7 @@ export const ApiKeys = ({ triggerToast }: { triggerToast: any }) => {
   const [createdKey, setCreatedKey] = useState<{ key: string } | null>(null);
 
   const fetchApiKeys = useCallback(async () => {
-    if (typeof workspaceId !== 'string' || !/^[1-9]\\d*$/.test(workspaceId)) {
+    if (typeof workspaceId !== 'string' || !/^[1-9]\d*$/.test(workspaceId)) {
       return;
     }
 
