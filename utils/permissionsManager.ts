@@ -1359,15 +1359,17 @@ export async function checkSpecificUser(userID: number | bigint) {
     const rank = rankInfo.id;
 
     if (!rank) continue;
-    const role = await prisma.role.findFirst({
+    const matchedRoles = await prisma.role.findMany({
       where: {
         workspaceGroupId: w.groupId,
+        isOwnerRole: false,
         groupRoles: {
           hasSome: [rank],
         },
       },
+      orderBy: { position: 'asc' },
     });
-    if (!role) continue;
+    if (matchedRoles.length === 0) continue;
     const user = await prisma.user.findFirst({
       where: {
         userid: BigInt(userID),
@@ -1381,49 +1383,33 @@ export async function checkSpecificUser(userID: number | bigint) {
       },
     });
     if (!user) continue;
-    if (user.roles.length) {
-      if (user.roles[0].isOwnerRole) {
-        console.log(
-          `[update-group] Skipping role update for user ${userID} - they have an owner role`,
-        );
-        continue;
-      }
+    if (user.roles.some((assignedRole) => assignedRole.isOwnerRole)) {
+      console.log(
+        `[update-group] Skipping role update for user ${userID} - they have an owner role`,
+      );
+      continue;
+    }
+
+    const existingRoleIds = new Set(user.roles.map((assignedRole) => assignedRole.id));
+    const rolesToConnect = matchedRoles.filter((matchedRole) => !existingRoleIds.has(matchedRole.id));
+    if (rolesToConnect.length > 0) {
       await prisma.user.update({
-        where: {
-          userid: BigInt(userID),
-        },
+        where: { userid: BigInt(userID) },
         data: {
           roles: {
-            disconnect: {
-              id: user.roles[0].id,
-            },
+            connect: rolesToConnect.map((matchedRole) => ({ id: matchedRole.id })),
           },
         },
       });
     }
-    if (role.isOwnerRole) {
-      console.log(`[update-group] Skipping assignment of owner role ${role.id} to user ${userID}`);
-      continue;
-    }
-    const previousRole = user.roles[0] ?? null;
-    await prisma.user.update({
-      where: {
-        userid: BigInt(userID),
-      },
-      data: {
-        roles: {
-          connect: {
-            id: role.id,
-          },
-        },
-      },
-    });
 
-    if (previousRole?.id !== role.id) {
+    const previousRole = user.roles[0] ?? null;
+    const primaryMatchedRole = matchedRoles[0];
+    if (previousRole?.id !== primaryMatchedRole.id) {
       await sendRankChangedEmail(BigInt(userID), {
         workspaceGroupId: w.groupId,
         previousRoleName: previousRole?.name ?? null,
-        newRoleName: role.name,
+        newRoleName: primaryMatchedRole.name,
       });
     }
     await prisma.workspaceMember
