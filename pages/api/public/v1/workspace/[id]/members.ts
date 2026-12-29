@@ -21,13 +21,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const rawLimit = Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit;
   const rawPage = Array.isArray(req.query.page) ? req.query.page[0] : req.query.page;
   const requestedLimit = Number(rawLimit);
-  const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
-    ? Math.min(Math.floor(requestedLimit), MAX_SEARCH_RESULTS)
-    : DEFAULT_PAGE_SIZE;
+  const limit =
+    Number.isFinite(requestedLimit) && requestedLimit > 0
+      ? Math.min(Math.floor(requestedLimit), MAX_SEARCH_RESULTS)
+      : DEFAULT_PAGE_SIZE;
   const requestedPage = Number(rawPage);
-  const page = Number.isFinite(requestedPage) && requestedPage > 0
-    ? Math.floor(requestedPage)
-    : 1;
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
   const skip = (page - 1) * limit;
 
   try {

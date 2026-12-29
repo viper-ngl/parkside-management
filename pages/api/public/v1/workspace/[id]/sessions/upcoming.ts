@@ -101,56 +101,60 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
     const summaryOnly = summary === 'true' || summary === '1';
     const [sessions, total] = await Promise.all([
-      prisma.session.findMany(summaryOnly ? {
-        where,
-        select: {
-          id: true,
-          name: true,
-          date: true,
-          startedAt: true,
-          ended: true,
-          cancelled: true,
-          cancellationReason: true,
-          type: true,
-          owner: { select: { userid: true, username: true, picture: true } },
-          sessionType: {
-            select: {
-              id: true,
-              name: true,
-              description: true,
-              gameId: true,
-              slots: true,
+      prisma.session.findMany(
+        summaryOnly
+          ? {
+              where,
+              select: {
+                id: true,
+                name: true,
+                date: true,
+                startedAt: true,
+                ended: true,
+                cancelled: true,
+                cancellationReason: true,
+                type: true,
+                owner: { select: { userid: true, username: true, picture: true } },
+                sessionType: {
+                  select: {
+                    id: true,
+                    name: true,
+                    description: true,
+                    gameId: true,
+                    slots: true,
+                  },
+                },
+                _count: { select: { users: true } },
+              },
+              orderBy: { date: 'asc' },
+              take,
+              skip,
+            }
+          : {
+              where,
+              include: {
+                owner: { select: { userid: true, username: true, picture: true } },
+                sessionType: {
+                  select: {
+                    id: true,
+                    name: true,
+                    description: true,
+                    gameId: true,
+                    slots: true,
+                  },
+                },
+                users: {
+                  include: {
+                    user: { select: { userid: true, username: true, picture: true } },
+                  },
+                },
+                notes: true,
+              },
+              orderBy: { date: 'asc' },
+              take,
+              skip,
             },
-          },
-          _count: { select: { users: true } },
-        },
-        orderBy: { date: 'asc' },
-        take,
-        skip,
-      } : {
-        where,
-        include: {
-          owner: { select: { userid: true, username: true, picture: true } },
-          sessionType: {
-            select: {
-              id: true,
-              name: true,
-              description: true,
-              gameId: true,
-              slots: true,
-            },
-          },
-          users: {
-            include: {
-              user: { select: { userid: true, username: true, picture: true } },
-            },
-          },
-          notes: true,
-        },
-        orderBy: { date: 'asc' },
-        take,
-        skip,
-      }),
+      ),
       prisma.session.count({ where }),
     ]);
 
@@ -178,13 +182,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           }
         : null,
       participantsCount: summaryOnly ? session._count.users : session.users.length,
-      participants: summaryOnly ? [] : session.users.map((u) => ({
-        userId: Number(u.user.userid),
-        username: u.user.username,
-        thumbnail: u.user.picture,
-        slot: u.slot,
-        role: u.roleID,
-      })),
+      participants: summaryOnly
+        ? []
+        : session.users.map((u) => ({
+            userId: Number(u.user.userid),
+            username: u.user.username,
+            thumbnail: u.user.picture,
+            slot: u.slot,
+            role: u.roleID,
+          })),
       status: session.ended
         ? 'ended'
         : session.startedAt
@@ -192,13 +198,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           : session.date < new Date()
             ? 'missed'
             : 'scheduled',
-      notes: summaryOnly ? [] : session.notes.map((note) => ({
-        id: note.id,
-        authorId: note.authorId,
-        content: note.content,
-        createdAt: note.createdAt,
-        updatedAt: note.updatedAt,
-      })),
+      notes: summaryOnly
+        ? []
+        : session.notes.map((note) => ({
+            id: note.id,
+            authorId: note.authorId,
+            content: note.content,
+            createdAt: note.createdAt,
+            updatedAt: note.updatedAt,
+          })),
     }));
 
     const sessionsByDate = formattedSessions.reduce<Record<string, typeof formattedSessions>>(
