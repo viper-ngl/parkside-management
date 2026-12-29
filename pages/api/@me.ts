@@ -244,6 +244,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           data: {
             picture: roblox.thumbnail,
             username: roblox.username,
+            displayName: roblox.displayname,
             registered: true,
           },
         });
