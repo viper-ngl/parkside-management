@@ -28,6 +28,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       select: {
         userid: true,
         username: true,
+        displayName: true,
         picture: true,
         roles: {
           where: {
@@ -43,6 +44,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const formattedMembers = members.map((member) => ({
       userId: Number(member.userid),
       username: member.username,
+      displayName: member.displayName ?? member.username,
       thumbnail: member.picture,
       role: member.roles[0] ? { name: member.roles[0].name } : null,
     }));
