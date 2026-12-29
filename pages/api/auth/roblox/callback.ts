@@ -120,12 +120,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       where: { userid: userId },
       update: {
         username,
+        displayName: userInfo.nickname || userInfo.name || username,
         picture: thumbnail,
         registered: true,
       },
       create: {
         userid: userId,
         username,
+        displayName: userInfo.nickname || userInfo.name || username,
         picture: thumbnail,
         registered: true,
       },
