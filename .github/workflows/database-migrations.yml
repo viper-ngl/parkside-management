@@ -1,7 +1,19 @@
 name: Deploy database migrations
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'prisma/schema.prisma'
+      - 'prisma/migrations/**'
+      - 'prisma.config.ts'
+      - '.github/workflows/database-migrations.yml'
   workflow_dispatch:
+
+concurrency:
+  group: parkside-management-database-migrations
+  cancel-in-progress: false
 
 permissions:
   contents: read
