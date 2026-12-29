@@ -1214,11 +1214,13 @@ export async function syncGroupMembers(
       create: {
         userid: BigInt(userId),
         username: username || `User ${userId}`,
+        displayName: username || `User ${userId}`,
         picture: picture || getThumbnail(userId),
         roles: { connect: { id: workspaceRole.id } },
       },
       update: {
         username: username || existing?.username || `User ${userId}`,
+        displayName: existing?.displayName || username || existing?.username || `User ${userId}`,
         picture: picture || existing?.picture || getThumbnail(userId),
         roles: {
           disconnect: otherRoles,
