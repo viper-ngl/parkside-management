@@ -1,7 +1,7 @@
 import { IconArrowRight, IconX, IconCheck, IconTransfer } from '@tabler/icons-react';
 import axios from 'axios';
 import clsx from 'clsx';
-import React, { FC, useState, useEffect } from 'react';
+import React, { FC, useCallback, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
 interface WorkspaceMember {
@@ -35,18 +35,12 @@ const TransferOwnership: FC<TransferOwnershipProps> = ({
   const [isCloudUser, setIsCloudUser] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchMembers();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
     if (typeof window !== 'undefined') {
       setIsCloudUser(window.location.hostname.endsWith('.planetaryapp.cloud'));
     }
   }, []);
 
-  const fetchMembers = async () => {
+  const fetchMembers = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await axios.get(`/api/workspace/${workspaceId}/users`);
@@ -57,7 +51,7 @@ const TransferOwnership: FC<TransferOwnershipProps> = ({
           .map((m: any) => ({
             userId: BigInt(m.userid),
             username: m.username || 'Unknown',
-            displayName: m.username || 'Unknown',
+            displayName: m.displayName || m.username || 'Unknown',
             thumbnail: m.picture || '',
             registered: Boolean(m.registered),
           }));
@@ -69,7 +63,11 @@ const TransferOwnership: FC<TransferOwnershipProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [workspaceId, currentOwnerId]);
+
+  useEffect(() => {
+    if (isOpen) void fetchMembers();
+  }, [isOpen, fetchMembers]);
 
   const handleTransfer = async () => {
     if (!selectedMemberId) {
