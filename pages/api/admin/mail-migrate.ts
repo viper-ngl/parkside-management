@@ -25,7 +25,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       updatedShared: number;
       profileErrors?: Array<{ roblox_id: string; error: string }>;
     }>(req, '/admin/migrate-identities', 'POST', { forceRefresh: true });
-    return res.status(200).json({ success: true, systemSync, ...result });
+    return res.status(200).json({ ...result, systemSync });
   } catch (error) {
     return res.status(mailboxErrorStatus(error)).json({
       success: false,
