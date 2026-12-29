@@ -67,7 +67,6 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const where: any = {
     sessionType: { workspaceGroupId: workspaceId },
     date: { gte: start, lte: end },
-    archived: { not: true },
   };
 
   if (category) where.type = category;
