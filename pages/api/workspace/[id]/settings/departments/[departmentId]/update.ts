@@ -64,7 +64,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       if (
         (typeof body.leadUserId !== 'string' && typeof body.leadUserId !== 'number' &&
           typeof body.leadUserId !== 'bigint') ||
-        !/^\\d+$/.test(String(body.leadUserId))
+        !/^\d+$/.test(String(body.leadUserId))
       ) {
         throw new Error('Invalid user ID');
       }
