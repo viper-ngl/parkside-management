@@ -11,9 +11,9 @@ export async function mailboxBackendRequest<T>(
 ): Promise<T> {
   const identity = await prisma.user.findUnique({
     where: { userid: req.auth.userId },
-    select: { isOwner: true, discordUser: { select: { discordUserId: true } } },
+    select: { userid: true, isOwner: true, discordUser: { select: { discordUserId: true } } },
   });
-  const discordId = identity?.discordUser?.discordUserId?.toString();
+  const discordId = identity?.discordUser?.discordUserId?.toString();\n  const robloxId = identity?.userid?.toString();
   const ownerAdminRequest = identity?.isOwner === true && path.startsWith('/admin/');
 
   // Owner-only administration endpoints are authorized by the backend's
@@ -29,7 +29,7 @@ export async function mailboxBackendRequest<T>(
     ? (path.includes('?') ? '&' : '?') + 'portal_owner=true'
     : '';
   return backendRequest<T>(`/mail${path}${ownerQuery}`, method, body, {
-    ...(discordId ? { 'x-discord-id': discordId } : {}),
+    ...(discordId ? { 'x-discord-id': discordId } : {}),\n    ...(robloxId ? { 'x-roblox-id': robloxId } : {}),
   });
 }
 
