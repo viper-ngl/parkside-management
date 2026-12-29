@@ -159,7 +159,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         select: {
           username: true,
           avatar: true,
-          user: { select: { userid: true, username: true } },
+          user: { select: { userid: true, username: true, picture: true } },
         },
       });
       const result = await mailboxBackendRequest<any>(req, `/admin/assign/${discordId}`, 'PATCH', {
