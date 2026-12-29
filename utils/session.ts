@@ -236,6 +236,17 @@ async function getSessionByToken(token: string) {
     where: {
       token: hashedToken,
     },
+    // Keep the session payload small while preserving the owner and email
+    // fields required by administrative authorization and test-mail flows.
+    include: {
+      user: {
+        select: {
+          isOwner: true,
+          email: true,
+          emailVerified: true,
+        },
+      },
+    },
   });
 
   if (!session) {
