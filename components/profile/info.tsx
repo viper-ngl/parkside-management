@@ -65,19 +65,15 @@ export function InformationPanel({ user, isUser, isAdmin }: InformationPanelProp
     if (!workspaceId || !user?.userid) return;
     let cancelled = false;
     (async () => {
-      try {
-        const res = await axios
-          .get(`/api/workspace/${workspaceId}/birthday/${user.userid}`)
-          .catch(() => axios.get(`/api/workspace/${workspaceId}/birthday`));
-        if (cancelled) return;
-        const { birthdayDay, birthdayMonth } = res.data || {};
-        if (birthdayDay != null && birthdayMonth != null) {
-          setDay(birthdayDay > 0 ? String(birthdayDay) : '');
-          setMonth(birthdayMonth > 0 ? String(birthdayMonth) : '');
-          user.birthdayDay = birthdayDay;
-          user.birthdayMonth = birthdayMonth;
-        }
-      } finally {
+      const res = await axios
+        .get(`/api/workspace/${workspaceId}/birthday/${user.userid}`)
+        .catch(() => axios.get(`/api/workspace/${workspaceId}/birthday`))
+        .catch(() => null);
+      if (cancelled || !res) return;
+      const { birthdayDay, birthdayMonth } = res.data || {};
+      if (birthdayDay != null && birthdayMonth != null) {
+        setDay(birthdayDay > 0 ? String(birthdayDay) : '');
+        setMonth(birthdayMonth > 0 ? String(birthdayMonth) : '');
       }
     })();
     return () => {
@@ -112,8 +108,6 @@ export function InformationPanel({ user, isUser, isAdmin }: InformationPanelProp
           month: Number(month),
         });
       }
-      user.birthdayDay = Number(day);
-      user.birthdayMonth = Number(month);
       setEditing(false);
     } finally {
       setLoading(false);
@@ -129,7 +123,7 @@ export function InformationPanel({ user, isUser, isAdmin }: InformationPanelProp
 
   const today = new Date();
   const isBirthday =
-    user.birthdayDay === today.getDate() && user.birthdayMonth === today.getMonth() + 1;
+    Number(day) === today.getDate() && Number(month) === today.getMonth() + 1;
 
   return (
     <>
