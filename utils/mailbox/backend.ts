@@ -9,10 +9,25 @@ export async function mailboxBackendRequest<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   body?: unknown,
 ): Promise<T> {
-  const identity = await prisma.user.findUnique({
-    where: { userid: req.auth.userId },
-    select: { userid: true, isOwner: true, discordUser: { select: { discordUserId: true } } },
-  });
+  const configuredGroupId = Number.parseInt(process.env.PARKSIDE_GROUP_ID || '993201720', 10);
+  const [identity, groupMembership] = await Promise.all([
+    prisma.user.findUnique({
+      where: { userid: req.auth.userId },
+      select: { userid: true, isOwner: true, discordUser: { select: { discordUserId: true } } },
+    }),
+    Number.isSafeInteger(configuredGroupId) && configuredGroupId > 0
+      ? prisma.rank.findUnique({
+          where: {
+            userId_workspaceGroupId: {
+              userId: req.auth.userId,
+              workspaceGroupId: configuredGroupId,
+            },
+          },
+          select: { rankId: true },
+        })
+      : Promise.resolve(null),
+  ]);
+  const groupRank = Number(groupMembership?.rankId ?? 0);
   const discordId = identity?.discordUser?.discordUserId?.toString();
   const robloxId = identity?.userid?.toString();
   const ownerAdminRequest = identity?.isOwner === true && path.startsWith('/admin/');
@@ -53,6 +68,7 @@ export async function mailboxBackendRequest<T>(
   return backendRequest<T>(`/mail${normalizedPath}`, method, forwardedBody, {
     ...(discordId ? { 'x-discord-id': discordId } : {}),
     ...(robloxId ? { 'x-roblox-id': robloxId } : {}),
+    'x-group-rank': String(Number.isSafeInteger(groupRank) ? groupRank : 0),
   });
 }
 
