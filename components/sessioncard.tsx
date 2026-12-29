@@ -295,7 +295,6 @@ const SessionModal: React.FC<SessionModalProps> = ({
         username.trim() ? 'Host assigned successfully' : 'Host unassigned successfully',
       );
       refreshSessionData();
-
     } catch (error: any) {
       console.error('Host claim error:', error);
       toast.error(error?.response?.data?.error || 'Failed to update host assignment');

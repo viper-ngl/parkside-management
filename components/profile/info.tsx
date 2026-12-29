@@ -122,8 +122,7 @@ export function InformationPanel({ user, isUser, isAdmin }: InformationPanelProp
   }
 
   const today = new Date();
-  const isBirthday =
-    Number(day) === today.getDate() && Number(month) === today.getMonth() + 1;
+  const isBirthday = Number(day) === today.getDate() && Number(month) === today.getMonth() + 1;
 
   return (
     <>
