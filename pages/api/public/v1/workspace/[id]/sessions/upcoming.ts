@@ -91,8 +91,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   try {
     // Keep the public feed compact and bound every response to 100 sessions.
-    const [sessions, total] = await Promise.all([
-      prisma.session.findMany({
+    const sessions = await prisma.session.findMany({
         where,
         select: {
           id: true,
@@ -139,9 +138,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         orderBy: { date: 'asc' },
         take,
         skip,
-      }),
-      prisma.session.count({ where }),
-    ]);
+      });
+    // The session-announcement poller does not display total counts. Skipping
+    // this second Prisma operation avoids creating another request-scoped
+    // database client for every summary poll on Cloudflare Workers.
+    const total = includeTotal ? await prisma.session.count({ where }) : null;
 
     const formattedSessions = sessions.map((session: any) => ({
       id: session.id,
@@ -217,7 +218,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         total,
         page,
         pageSize: take,
-        totalPages: Math.ceil(total / take),
+        totalPages: total === null ? null : Math.ceil(total / take),
+        hasMore: total === null ? sessions.length === take : page * take < total,
       },
     });
   } catch (error: any) {
