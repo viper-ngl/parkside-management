@@ -37,6 +37,15 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     });
   }
 
+  const rawWorkspaceId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
+  const workspaceGroupId =
+    typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+      ? Number(rawWorkspaceId)
+      : NaN;
+  if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0) {
+    return res.status(400).json({ success: false, error: 'Invalid workspace ID' });
+  }
+
   try {
     const form = formidable({
       maxFileSize,
@@ -65,7 +74,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     let mediaId: string | undefined;
 
     if (file) {
-      const workspaceId = parseInt(req.query.id as string);
+      const workspaceId = workspaceGroupId;
 
       const user = await prisma.user.findFirst({
         where: {
@@ -115,7 +124,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
       data: {
         content,
         authorId: BigInt(req.auth.userId),
-        workspaceGroupId: parseInt(req.query.id as string),
+        workspaceGroupId,
         mediaId,
       },
 
@@ -150,9 +159,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   } catch (error) {
     console.error(error);
 
-    return res.status(400).json({
+    return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Something went wrong',
+      error: 'Unable to publish the wall post. Please try again.',
     });
   }
 }
