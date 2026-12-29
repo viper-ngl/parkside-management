@@ -1204,99 +1204,166 @@ export async function syncGroupMembers(
       })
     ).map((ban) => Number(ban.userId)),
   );
+  const userRows = [...userRoleMap.entries()].filter(([userId]) => !bannedIds.has(userId));
+  const userIds = userRows.map(([userId]) => BigInt(userId));
+
+  // Read existing role assignments once for the entire batch. The old implementation
+  // performed a user lookup and several writes for every single Roblox member.
+  const existingUsers = userIds.length
+    ? await prisma.user.findMany({
+        where: { userid: { in: userIds } },
+        select: {
+          userid: true,
+          username: true,
+          displayName: true,
+          picture: true,
+          roles: {
+            where: { workspaceGroupId: groupID },
+            select: { id: true },
+          },
+        },
+      })
+    : [];
+  const existingById = new Map(existingUsers.map((user) => [user.userid.toString(), user]));
+
   let added = 0;
   let updated = 0;
+  const roleRows: Array<{ roleId: string; userId: bigint }> = [];
+  const membershipRows: Array<{ workspaceGroupId: number; userId: bigint }> = [];
+  const departmentRows: Array<{ departmentId: string; workspaceGroupId: number; userId: bigint }> = [];
+  const rankRows: Array<{ userId: bigint; rankId: bigint; workspaceGroupId: number }> = [];
+  const userWriteRows: Array<{ userid: bigint; username: string; displayName: string; picture: string | null }> = [];
 
-  for (const [userId, { robloxRoleId, username, picture }] of userRoleMap.entries()) {
-    if (bannedIds.has(userId)) continue;
-
+  for (const [userId, { robloxRoleId, username, picture }] of userRows) {
     const workspaceRoles = orbitRoleByRobloxId.get(robloxRoleId) ?? [];
-    if (workspaceRoles.length === 0) continue;
-    const roleConnections = workspaceRoles.map((workspaceRole) => ({ id: workspaceRole.id }));
+    if (!workspaceRoles.length) continue;
 
-    const existing = await prisma.user.findUnique({
-      where: { userid: BigInt(userId) },
-      include: {
-        roles: { where: { workspaceGroupId: groupID } },
-        workspaceMemberships: { where: { workspaceGroupId: groupID } },
-      },
-    });
-
+    const userKey = String(userId);
+    const existing = existingById.get(userKey);
     const existingRoleIds = new Set((existing?.roles ?? []).map((role) => role.id));
-    const missingRoles = workspaceRoles.filter(
-      (workspaceRole) => !existingRoleIds.has(workspaceRole.id),
-    );
+    const missingRoles = workspaceRoles.filter((role) => !existingRoleIds.has(role.id));
 
-    await prisma.user.upsert({
-      where: { userid: BigInt(userId) },
-      create: {
-        userid: BigInt(userId),
-        username: username || `User ${userId}`,
-        displayName: username || `User ${userId}`,
-        picture: picture || getThumbnail(userId),
-        roles: { connect: roleConnections },
-      },
-      update: {
-        username: username || existing?.username || `User ${userId}`,
-        displayName: existing?.displayName || username || existing?.username || `User ${userId}`,
-        picture: picture || existing?.picture || getThumbnail(userId),
-        roles: {
-          connect: missingRoles.map((workspaceRole) => ({ id: workspaceRole.id })),
-        },
-      },
+    if (!existing) added += 1;
+    else if (missingRoles.length) updated += 1;
+
+    const normalizedUsername = username || existing?.username || `User ${userId}`;
+    userWriteRows.push({
+      userid: BigInt(userId),
+      username: normalizedUsername,
+      displayName: existing?.displayName || username || existing?.username || `User ${userId}`,
+      picture: picture || existing?.picture || getThumbnail(userId) || null,
     });
 
-    await prisma.workspaceMember.upsert({
-      where: {
-        workspaceGroupId_userId: {
-          workspaceGroupId: groupID,
-          userId: BigInt(userId),
-        },
-      },
-      update: {},
-      create: {
-        workspaceGroupId: groupID,
-        userId: BigInt(userId),
-        joinDate: new Date(),
-      },
-    });
+    for (const role of workspaceRoles) {
+      roleRows.push({ roleId: role.id, userId: BigInt(userId) });
+    }
 
-    // Match Roblox group rank names to Orbit department names (for example,
-    // a Roblox rank named "Representatives" joins the Orbit Representatives department).
+    membershipRows.push({ workspaceGroupId: groupID, userId: BigInt(userId) });
+
     const rankName = rankNameByRobloxId.get(robloxRoleId);
     const matchingDepartment = rankName ? departmentByName.get(rankName) : null;
     if (matchingDepartment) {
-      const departmentMembership = await prisma.departmentMember.createMany({
-        data: [
-          {
-            departmentId: matchingDepartment.id,
-            workspaceGroupId: groupID,
-            userId: BigInt(userId),
-          },
-        ],
-        skipDuplicates: true,
+      departmentRows.push({
+        departmentId: matchingDepartment.id,
+        workspaceGroupId: groupID,
+        userId: BigInt(userId),
       });
-      departmentMembershipsAdded += departmentMembership.count;
     }
 
-    await prisma.rank.upsert({
-      where: {
-        userId_workspaceGroupId: {
-          userId: BigInt(userId),
-          workspaceGroupId: groupID,
-        },
-      },
-      update: { rankId: BigInt(robloxRoleId) },
-      create: {
-        userId: BigInt(userId),
-        workspaceGroupId: groupID,
-        rankId: BigInt(robloxRoleId),
-      },
+    rankRows.push({
+      userId: BigInt(userId),
+      rankId: BigInt(robloxRoleId),
+      workspaceGroupId: groupID,
     });
-
-    if (!existing) added += 1;
-    else if (missingRoles.length > 0) updated += 1;
   }
+
+  // All dynamic values are bound parameters; table and column names are fixed
+  // constants. Keep each statement comfortably below PostgreSQL's parameter cap.
+  const executeBulk = async (
+    table: string,
+    columns: string[],
+    rows: unknown[][],
+    conflict: string,
+    update: string,
+  ) => {
+    const batchSize = 250;
+    for (let offset = 0; offset < rows.length; offset += batchSize) {
+      const batch = rows.slice(offset, offset + batchSize);
+      const values: unknown[] = [];
+      const tuples = batch.map((row) => {
+        const placeholders = row.map((value) => {
+          values.push(value);
+          return `$${values.length}`;
+        });
+        return `(${placeholders.join(', ')})`;
+      });
+      const sql = `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(', ')}) VALUES ${tuples.join(', ')} ON CONFLICT ${conflict} ${update}`;
+      await prisma.$executeRawUnsafe(sql, ...values);
+    }
+  };
+
+  await executeBulk(
+    'user',
+    ['userid', 'username', 'displayName', 'picture'],
+    userWriteRows.map((row) => [row.userid, row.username, row.displayName, row.picture]),
+    '("userid")',
+    'DO UPDATE SET "username" = EXCLUDED."username", "displayName" = CASE WHEN "user"."displayName" IS NULL OR "user"."displayName" = \'\' THEN EXCLUDED."displayName" ELSE "user"."displayName" END, "picture" = COALESCE("user"."picture", EXCLUDED."picture")',
+  );
+
+  await executeBulk(
+    'workspaceMember',
+    ['workspaceGroupId', 'userId', 'joinDate'],
+    membershipRows.map((row) => [row.workspaceGroupId, row.userId, new Date()]),
+    '("workspaceGroupId", "userId")',
+    'DO NOTHING',
+  );
+
+  await executeBulk(
+    '_roleTouser',
+    ['A', 'B'],
+    roleRows.map((row) => [row.roleId, row.userId]),
+    '("A", "B")',
+    'DO NOTHING',
+  );
+
+  if (roleRows.length) {
+    for (let offset = 0; offset < roleRows.length; offset += 500) {
+      await prisma.roleMember.createMany({
+        data: roleRows.slice(offset, offset + 500).map((row) => ({
+          roleId: row.roleId,
+          userId: row.userId,
+          manuallyAdded: false,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
+
+  for (let offset = 0; offset < departmentRows.length; offset += 500) {
+    await prisma.departmentMember.createMany({
+      data: departmentRows.slice(offset, offset + 500),
+      skipDuplicates: true,
+    });
+  }
+
+  await executeBulk(
+    'rank',
+    ['userId', 'rankId', 'workspaceGroupId'],
+    rankRows.map((row) => [row.userId, row.rankId, row.workspaceGroupId]),
+    '("userId", "workspaceGroupId")',
+    'DO UPDATE SET "rankId" = EXCLUDED."rankId"',
+  );
+
+  const departmentMembershipsAdded = departmentRows.length
+    ? (
+        await prisma.departmentMember.count({
+          where: {
+            workspaceGroupId: groupID,
+            userId: { in: userIds },
+          },
+        })
+      )
+    : 0;
 
   invalidateWorkspacePermissions(groupID);
 
