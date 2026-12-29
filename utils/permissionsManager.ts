@@ -1307,7 +1307,7 @@ export async function syncGroupMembers(
     ['userid', 'username', 'displayName', 'picture'],
     userWriteRows.map((row) => [row.userid, row.username, row.displayName, row.picture]),
     '("userid")',
-    'DO UPDATE SET "username" = EXCLUDED."username", "displayName" = CASE WHEN "user"."displayName" IS NULL OR "user"."displayName" = \'\' THEN EXCLUDED."displayName" ELSE "user"."displayName" END, "picture" = COALESCE("user"."picture", EXCLUDED."picture")',
+    'DO UPDATE SET "username" = EXCLUDED."username", "displayName" = CASE WHEN "user"."displayName" IS NULL OR "user"."displayName" = \'\' THEN EXCLUDED."displayName" ELSE "user"."displayName" END, "picture" = COALESCE(EXCLUDED."picture", "user"."picture")',
   );
 
   await executeBulk(
