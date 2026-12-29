@@ -33,10 +33,12 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           contains: query,
           mode: 'insensitive',
         },
-        OR: [
-          { workspaceMemberships: { some: { workspaceGroupId: wsId } } },
-          { roles: { some: { workspaceGroupId: wsId } } },
-        ],
+        roles: {
+          some: {
+            workspaceGroupId: wsId,
+            permissions: { has: 'represent_alliance' },
+          },
+        },
       },
       include: {
         roles: {
