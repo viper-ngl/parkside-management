@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'pages/api/workspace/**'
+      - 'pages/api/public/**'
       - 'pages/workspace/**'
       - 'components/home/**'
       - 'utils/mailbox/**'
