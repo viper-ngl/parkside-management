@@ -249,7 +249,22 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           },
         });
       } catch (err) {
-        console.error('[User Sync]', err);
+        const syncError = err as {
+          name?: string;
+          message?: string;
+          code?: string;
+          meta?: unknown;
+          clientVersion?: string;
+          stack?: string;
+        };
+        console.error('[User Sync]', {
+          name: syncError?.name ?? 'UnknownError',
+          message: syncError?.message ?? String(err),
+          code: syncError?.code ?? null,
+          meta: syncError?.meta ?? null,
+          clientVersion: syncError?.clientVersion ?? null,
+          stack: syncError?.stack ?? null,
+        });
       }
 
       return result;
