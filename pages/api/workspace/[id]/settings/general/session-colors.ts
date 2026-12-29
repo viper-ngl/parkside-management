@@ -74,9 +74,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
     const membership = user?.workspaceMemberships?.[0];
     const isAdmin = membership?.isAdmin || false;
-    const userRole = user?.roles?.[0];
     const hasCustomisationPermission =
-      isAdmin || (userRole?.permissions?.includes('workspace_customisation') ?? false);
+      isAdmin ||
+      (user?.roles?.some((role) => role.permissions?.includes('workspace_customisation')) ?? false);
 
     if (!hasCustomisationPermission) {
       return res
