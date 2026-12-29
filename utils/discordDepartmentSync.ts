@@ -38,8 +38,14 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
   if (!workspace) throw new Error('Workspace not found.');
   if (!departments.length && !workspaceRoles.length) {
     return {
-      added: 0, updated: 0, checked: 0, linked: 0, skipped: 0,
-      matchedDepartments: 0, matchedRoles: 0, roleMembershipsAdded: 0,
+      added: 0,
+      updated: 0,
+      checked: 0,
+      linked: 0,
+      skipped: 0,
+      matchedDepartments: 0,
+      matchedRoles: 0,
+      roleMembershipsAdded: 0,
     };
   }
 
@@ -50,10 +56,12 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
 
   // The Parkside bot returns live Discord role IDs/names and Bloxlink-linked Roblox IDs.
   // The backend keeps the Discord bot token and Bloxlink credentials private.
-  const requestedNames = [...new Set([
-    ...departments.map((department) => department.name),
-    ...workspaceRoles.map((role) => role.name),
-  ])];
+  const requestedNames = [
+    ...new Set([
+      ...departments.map((department) => department.name),
+      ...workspaceRoles.map((role) => role.name),
+    ]),
+  ];
   const response = await fetch(`${apiBase}/api/management/discord/department-sync`, {
     method: 'POST',
     headers: {
