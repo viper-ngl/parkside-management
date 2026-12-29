@@ -390,10 +390,6 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
     if (rroles[index].groupRoles.map(String).includes(roleIdStr)) {
       rroles[index].groupRoles = rroles[index].groupRoles.filter((r) => String(r) !== roleIdStr);
     } else {
-      if (aroledoesincludegrouprole(id, role)) {
-        toast.error(`This rank is already assigned to another role.`);
-        return;
-      }
       rroles[index].groupRoles.push(roleIdStr as any);
     }
     setRoles(rroles);
@@ -546,17 +542,6 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
 
       setRoles((current) => current.filter((role) => role.id !== id));
     } catch {}
-  };
-
-  const aroledoesincludegrouprole = (id: string, role: Role) => {
-    const rs = roles.filter((r: any) => r.id !== id);
-    const roleIdStr = String(role.id);
-    for (let i = 0; i < rs.length; i++) {
-      if (rs[i].groupRoles.map(String).includes(roleIdStr)) {
-        return true;
-      }
-    }
-    return false;
   };
 
   return (
