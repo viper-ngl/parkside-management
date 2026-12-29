@@ -182,9 +182,10 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
   const roleRows = userRows.flatMap(([userId, user]) =>
     [...user.roleIds].map((roleId) => ({ roleId, userId })),
   );
+  let roleMembershipsAdded = 0;
   if (roleRows.length) {
     for (let offset = 0; offset < roleRows.length; offset += 500) {
-      await prisma.roleMember.createMany({
+      const result = await prisma.roleMember.createMany({
         data: roleRows.slice(offset, offset + 500).map((row) => ({
           roleId: row.roleId,
           userId: row.userId,
@@ -192,6 +193,7 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
         })),
         skipDuplicates: true,
       });
+      roleMembershipsAdded += result.count;
     }
 
     // Keep the implicit user<->role relation used by existing permission queries in sync.
@@ -211,16 +213,16 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
       userId,
     })),
   );
+  let departmentMembershipsAdded = 0;
   for (let offset = 0; offset < departmentRows.length; offset += 500) {
-    await prisma.departmentMember.createMany({
+    const result = await prisma.departmentMember.createMany({
       data: departmentRows.slice(offset, offset + 500),
       skipDuplicates: true,
     });
+    departmentMembershipsAdded += result.count;
   }
 
   const linked = userRows.length;
-  const roleMembershipsAdded = roleRows.length;
-  const departmentMembershipsAdded = departmentRows.length;
   if (matchedRoleIds.size) invalidateWorkspacePermissions(workspaceGroupId);
 
   return {
