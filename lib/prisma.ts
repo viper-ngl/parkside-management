@@ -9,21 +9,30 @@ const globalForPrisma = globalThis as unknown as {
 let clientPromise: Promise<PrismaClient> | undefined;
 
 /**
- * Keep Prisma and its Neon adapter out of the Cloudflare Worker's startup
- * path. Both packages are loaded only when the first database operation runs.
+ * Keep Prisma and its PostgreSQL adapter out of the Cloudflare Worker's startup
+ * path. The Neon HTTP adapter cannot start the transactions Prisma uses for
+ * normal query execution. Use node-postgres through Cloudflare's nodejs_compat
+ * socket API instead.
+ *
+ * maxUses: 1 prevents a PostgreSQL socket opened during one Worker request
+ * from being retained and reused by a later request. Neon still handles
+ * connection pooling when DATABASE_URL is configured with its pooled endpoint.
  */
 async function getPrismaClient(): Promise<PrismaClient> {
   if (globalForPrisma.prisma) return globalForPrisma.prisma;
 
-  clientPromise ??= Promise.all([import('@prisma/client'), import('@prisma/adapter-neon')])
-    .then(([{ PrismaClient }, { PrismaNeonHttp }]) => {
+  clientPromise ??= Promise.all([import('@prisma/client'), import('@prisma/adapter-pg')])
+    .then(([{ PrismaClient }, { PrismaPg }]) => {
       const connectionString = process.env.DATABASE_URL;
 
       if (!connectionString) {
         throw new Error('DATABASE_URL is not configured for the management database.');
       }
 
-      const adapter = new PrismaNeonHttp(connectionString, {});
+      const adapter = new PrismaPg({
+        connectionString,
+        maxUses: 1,
+      });
       const client = new PrismaClient({ adapter });
 
       globalForPrisma.prisma = client;
