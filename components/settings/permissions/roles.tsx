@@ -1017,9 +1017,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
                                               .map(String)
                                               .includes(String(groupRole.id))}
                                             onChange={() => toggleGroupRole(role.id, groupRole)}
-                                            disabled={
-                                              role.isOwnerRole === true
-                                            }
+                                            disabled={role.isOwnerRole === true}
                                             className='h-4 w-4 shrink-0 rounded border-zinc-300 text-primary focus:ring-primary/40 dark:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-50'
                                           />
                                           <span

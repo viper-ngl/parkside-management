@@ -839,8 +839,7 @@ export async function checkGroupRoles(groupID: number) {
     for (const [userId, { robloxRoleId, username }] of userRoleMap.entries()) {
       try {
         const workspaceRoles = rs.filter(
-          (role) =>
-            !role.isOwnerRole && (role.groupRoles ?? []).map(Number).includes(robloxRoleId),
+          (role) => !role.isOwnerRole && (role.groupRoles ?? []).map(Number).includes(robloxRoleId),
         );
         if (workspaceRoles.length === 0) continue;
 
