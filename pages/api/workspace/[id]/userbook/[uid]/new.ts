@@ -542,7 +542,6 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
               success: false,
               error: 'No ranking provider configured.',
             });
-            break;
           }
 
           if (result && !result.success) {
