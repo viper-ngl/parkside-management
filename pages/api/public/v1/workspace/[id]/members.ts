@@ -9,7 +9,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
 
-  const apiKey = req.headers.authorization?.replace(/^Bearer\\s+/i, '');
+  const apiKey = req.headers.authorization?.replace(/^Bearer\s+/i, '');
   if (!apiKey) return res.status(401).json({ success: false, error: 'Missing API key' });
 
   const workspaceId = Number.parseInt(req.query.id as string, 10);
