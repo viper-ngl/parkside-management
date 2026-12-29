@@ -1,7 +1,7 @@
 import { IconAlertTriangle, IconX, IconFileText } from '@tabler/icons-react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import React, { FC, useState, useEffect } from 'react';
+import React, { FC, useCallback, useState, useEffect } from 'react';
 
 interface PolicyNotificationBannerProps {
   workspaceId: string;
@@ -16,11 +16,7 @@ const PolicyNotificationBanner: FC<PolicyNotificationBannerProps> = ({
   const [isDismissed, setIsDismissed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    fetchUrgentPolicies();
-  }, [workspaceId]);
-
-  const fetchUrgentPolicies = async () => {
+  const fetchUrgentPolicies = useCallback(async () => {
     try {
       const response = await axios.get(`/api/workspace/${workspaceId}/policies/acknowledgments`);
       const pendingPolicies = response.data.pendingPolicies || [];
@@ -42,7 +38,11 @@ const PolicyNotificationBanner: FC<PolicyNotificationBannerProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [workspaceId]);
+
+  useEffect(() => {
+    void fetchUrgentPolicies();
+  }, [fetchUrgentPolicies]);
 
   if (isLoading || urgentPolicies.length === 0 || isDismissed) {
     return null;
