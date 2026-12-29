@@ -77,23 +77,24 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       );
       const mailboxes = assignments.flatMap((item) => {
         const discordId = String(item.discord_id || '');
-        if (!/^\d{15,25}$/.test(discordId)) return [];
+        if (!/^\d{15,25}$/.test(discordId) && !/^\d{1,20}$/.test(String(item.roblox_id || ''))) return [];
         const profile = byDiscord.get(discordId);
         const row = {
-          // Discord is the identity source for mailbox access and profile art.
-          // Keep Roblox username as a readable fallback for older assignments.
           userId: profile?.user?.userid?.toString() || item.roblox_id || discordId,
           discordId,
           username:
+            item.display_name ||
+            item.roblox_username ||
             profile?.username ||
             item.discord_name ||
             profile?.user?.username ||
-            item.roblox_username ||
-            discordId,
+            discordId ||
+            String(item.roblox_id || 'Unknown staff member'),
           picture:
+            item.roblox_avatar ||
             profile?.user?.picture ||
-            robloxAvatarUrl(profile?.user?.userid?.toString()) ||
-            discordAvatarUrl(discordId, profile?.avatar),
+            robloxAvatarUrl(item.roblox_id || profile?.user?.userid?.toString()) ||
+            (/^\d{15,25}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
           address: item.email || null,
           suspended: item.suspended === true,
         };
