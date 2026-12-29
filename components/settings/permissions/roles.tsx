@@ -1000,14 +1000,11 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
                                   Group-synced roles
                                 </h4>
                                 <p className='mt-0.5 text-sm text-zinc-500 dark:text-zinc-400'>
-                                  Each rank can only be assigned to one role
+                                  A rank can be assigned to multiple management roles
                                 </p>
                                 <div className='mt-3 max-h-48 space-y-2 overflow-y-auto pr-1'>
                                   {filteredRoles.map((groupRole) => {
-                                    const isAssignedElsewhere = aroledoesincludegrouprole(
-                                      role.id,
-                                      groupRole,
-                                    );
+                                    const isAssignedElsewhere = false;
                                     return (
                                       <label
                                         key={groupRole.id}
@@ -1021,7 +1018,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
                                               .includes(String(groupRole.id))}
                                             onChange={() => toggleGroupRole(role.id, groupRole)}
                                             disabled={
-                                              role.isOwnerRole === true || isAssignedElsewhere
+                                              role.isOwnerRole === true
                                             }
                                             className='h-4 w-4 shrink-0 rounded border-zinc-300 text-primary focus:ring-primary/40 dark:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-50'
                                           />
