@@ -70,9 +70,7 @@ const Color: FC<props> = ({ triggerToast, isSidebarExpanded }) => {
     }
   }, [workspace?.groupTheme, (workspace as any)?.groupDarkTheme]);
 
-  useEffect(() => {
-    loadSessionColors();
-  }, [workspace?.groupId]);
+
 
   const applyColorLocally = useCallback(
     (color: string) => {
@@ -184,7 +182,7 @@ const Color: FC<props> = ({ triggerToast, isSidebarExpanded }) => {
     };
   }, []);
 
-  const loadSessionColors = async () => {
+  const loadSessionColors = useCallback(async () => {
     if (!workspace?.groupId) return;
 
     try {
@@ -200,7 +198,11 @@ const Color: FC<props> = ({ triggerToast, isSidebarExpanded }) => {
     } finally {
       setIsLoadingSessionColors(false);
     }
-  };
+  }, [workspace?.groupId]);
+
+  useEffect(() => {
+    void loadSessionColors();
+  }, [loadSessionColors]);
 
   const updateColor = (color: string) => {
     applyColorLocally(color);
