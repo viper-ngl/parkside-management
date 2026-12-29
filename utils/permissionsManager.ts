@@ -1339,7 +1339,6 @@ export async function syncGroupMembers(
     }
   }
 
-  let departmentMembershipsAdded = 0;
   for (let offset = 0; offset < departmentRows.length; offset += 500) {
     const result = await prisma.departmentMember.createMany({
       data: departmentRows.slice(offset, offset + 500),
