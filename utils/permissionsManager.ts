@@ -366,12 +366,13 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
     if (!membership) return res.status(401).json({ success: false, error: 'Unauthorized' });
 
     const isAdmin = membership.isAdmin || false;
-    const userrole = user.roles[0];
+    const assignedPermissions = [...new Set(user.roles.flatMap((role) => role.permissions ?? []))];
 
+    // Permissions are cumulative across every role assigned in this workspace.
     // A role change during this lookup invalidated the cache; do not republish stale data.
     if ((permissionGenerations.get(workspaceId) ?? 0) === generation) {
       permissionsCache.set(cacheKey, {
-        data: { permissions: userrole?.permissions || [], isAdmin, banned },
+        data: { permissions: assignedPermissions, isAdmin, banned },
         timestamp: now,
         generation,
       });
@@ -379,10 +380,9 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
 
     if (isAdmin) return handler(req, res);
     if (!permission) return handler(req, res);
-    if (!userrole) return res.status(401).json({ success: false, error: 'Unauthorized' });
 
     const permissions = Array.isArray(permission) ? permission : [permission];
-    if (permissions.some((perm) => userrole?.permissions?.includes(perm))) return handler(req, res);
+    if (permissions.some((perm) => assignedPermissions.includes(perm))) return handler(req, res);
     return res.status(401).json({ success: false, error: 'Unauthorized' });
   });
 }
@@ -477,11 +477,11 @@ export function withPermissionCheckSsr(
     if (!membership) return { redirect: { destination: '/', permanent: false } };
 
     const isAdmin = membership.isAdmin || false;
-    const userrole = user.roles[0];
+    const assignedPermissions = [...new Set(user.roles.flatMap((role) => role.permissions ?? []))];
 
     if ((permissionGenerations.get(workspaceId) ?? 0) === generation) {
       permissionsCache.set(cacheKey, {
-        data: { permissions: userrole?.permissions || [], isAdmin, banned: false },
+        data: { permissions: assignedPermissions, isAdmin, banned: false },
         timestamp: now,
         generation,
       });
@@ -489,12 +489,9 @@ export function withPermissionCheckSsr(
 
     if (isAdmin) return handler(context);
     if (!permission) return handler(context);
-    if (!userrole) return { redirect: { destination: '/', permanent: false } };
 
     const permissions = Array.isArray(permission) ? permission : [permission];
-    const hasPermission = user.roles.some((role) =>
-      permissions.some((perm) => role.permissions.includes(perm)),
-    );
+    const hasPermission = permissions.some((perm) => assignedPermissions.includes(perm));
     if (!hasPermission) return { redirect: { destination: '/', permanent: false } };
 
     return handler(context);
