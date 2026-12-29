@@ -23,11 +23,17 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
           where: {
             userid: req.auth.userId,
           },
-
-          include: {
+          select: {
             workspaceMemberships: {
-              include: {
-                workspace: true,
+              select: {
+                workspaceGroupId: true,
+                workspace: {
+                  select: {
+                    groupName: true,
+                    groupLogo: true,
+                    customName: true,
+                  },
+                },
               },
             },
             workspaceBans: {
