@@ -838,20 +838,18 @@ export async function checkGroupRoles(groupID: number) {
 
     for (const [userId, { robloxRoleId, username }] of userRoleMap.entries()) {
       try {
-        const workspaceRole = rs.find((r) =>
-          (r.groupRoles ?? []).map(Number).includes(robloxRoleId),
+        const workspaceRoles = rs.filter(
+          (role) =>
+            !role.isOwnerRole && (role.groupRoles ?? []).map(Number).includes(robloxRoleId),
         );
-        if (!workspaceRole || workspaceRole.isOwnerRole) continue;
+        if (workspaceRoles.length === 0) continue;
 
         if (!existingMemberIds.has(userId)) continue;
 
-        const userInDb = usersInDbIndex.get(userId);
-        const otherRoles = (userInDb?.roles ?? [])
-          .filter((role) => role.id !== workspaceRole.id)
-          .map((role) => ({ id: role.id }));
+        const roleConnections = workspaceRoles.map((role) => ({ id: role.id }));
 
         console.log(
-          `[update-group] Setting role "${workspaceRole.name}" for user ${userId} (RID: ${robloxRoleId})`,
+          `[update-group] Setting roles "${workspaceRoles.map((role) => role.name).join(', ')}" for user ${userId} (RID: ${robloxRoleId})`,
         );
 
         await prisma.user
@@ -866,8 +864,7 @@ export async function checkGroupRoles(groupID: number) {
             update: {
               username,
               roles: {
-                disconnect: otherRoles,
-                connect: { id: workspaceRole.id },
+                connect: roleConnections,
               },
             },
           })
@@ -1238,7 +1235,7 @@ export async function syncGroupMembers(
         username: username || `User ${userId}`,
         displayName: username || `User ${userId}`,
         picture: picture || getThumbnail(userId),
-        roles: { connect: { id: workspaceRole.id } },
+        roles: { connect: roleConnections },
       },
       update: {
         username: username || existing?.username || `User ${userId}`,
