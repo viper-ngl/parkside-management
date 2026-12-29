@@ -14,6 +14,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
   }
 
   try {
+    const systemSync = await syncGroupMembers(993201720);
     const result = await mailboxBackendRequest<{
       success: boolean;
       scanned: number;
