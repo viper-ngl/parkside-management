@@ -83,6 +83,7 @@ model user {
   isOwner                  Boolean?
   picture                  String?
   username                 String?
+  displayName              String?
   email                    String?                 @unique
   emailVerified            DateTime?
   registered               Boolean?
