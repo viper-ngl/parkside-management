@@ -35,12 +35,13 @@ async function findProfiles(directory) {
 }
 
 const profiles = await findProfiles(resolve('.wrangler/tmp'));
-profiles.sort(async (a, b) => (await stat(b)).mtimeMs - (await stat(a)).mtimeMs);
+const profileStats = await Promise.all(profiles.map(async (path) => ({ path, modified: (await stat(path)).mtimeMs })));
+profileStats.sort((a, b) => b.modified - a.modified);
 
 if (!profiles.length) {
   console.log('[startup-profile] Wrangler did not emit a worker.cpuprofile file.');
 } else {
-  const profilePath = profiles.at(-1);
+  const profilePath = profileStats[0].path;
   const profile = JSON.parse(await readFile(profilePath, 'utf8'));
   const nodes = new Map((profile.nodes ?? []).map((node) => [node.id, node]));
   const totals = new Map();
