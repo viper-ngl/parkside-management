@@ -127,15 +127,9 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
         userid: userId,
         username,
         displayName: member.displayName?.trim() || username,
-        roles: memberRoleMatches.size
-          ? { connect: [...memberRoleMatches].map((role) => ({ id: role.id })) }
-          : undefined,
       },
       update: {
         ...(member.robloxUsername ? { username: member.robloxUsername } : {}),
-        ...(memberRoleMatches.size
-          ? { roles: { connect: [...memberRoleMatches].map((role) => ({ id: role.id })) } }
-          : {}),
       },
     });
 
@@ -161,6 +155,16 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
 
     for (const role of memberRoleMatches) {
       matchedRoleIds.add(role.id);
+
+      // Keep the implicit user<->role relation in sync without a nested Prisma
+      // write. Nested relation writes require a transaction, which the Neon
+      // HTTP adapter used by the Cloudflare Worker does not support.
+      await prisma.$executeRaw`
+        INSERT INTO "_roleTouser" ("A", "B")
+        VALUES (${role.id}::uuid, ${userId})
+        ON CONFLICT ("A", "B") DO NOTHING
+      `;
+
       const result = await prisma.roleMember.createMany({
         data: [{ roleId: role.id, userId, manuallyAdded: false }],
         skipDuplicates: true,
