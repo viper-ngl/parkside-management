@@ -101,7 +101,7 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
 
   // Build the complete desired state in memory. Never issue database requests per Discord member.
   for (const member of members) {
-    if (!member.robloxId || !/^\\d{1,20}$/.test(member.robloxId)) {
+    if (!member.robloxId || !/^\d{1,20}$/.test(member.robloxId)) {
       skipped += 1;
       continue;
     }
