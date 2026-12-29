@@ -236,9 +236,6 @@ async function getSessionByToken(token: string) {
     where: {
       token: hashedToken,
     },
-    include: {
-      user: true,
-    },
   });
 
   if (!session) {
