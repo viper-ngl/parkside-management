@@ -16,13 +16,15 @@ async function loadPrismaModules(): Promise<PrismaModules> {
   prismaModulesPromise ??= Promise.all([
     import('@prisma/client'),
     import('@prisma/adapter-pg'),
-  ]).then(([clientModule, adapterModule]) => ({
-    PrismaClient: clientModule.PrismaClient,
-    PrismaPg: adapterModule.PrismaPg,
-  })).catch((error) => {
-    prismaModulesPromise = undefined;
-    throw error;
-  });
+  ])
+    .then(([clientModule, adapterModule]) => ({
+      PrismaClient: clientModule.PrismaClient,
+      PrismaPg: adapterModule.PrismaPg,
+    }))
+    .catch((error) => {
+      prismaModulesPromise = undefined;
+      throw error;
+    });
 
   return prismaModulesPromise;
 }
@@ -39,7 +41,9 @@ async function loadPrismaModules(): Promise<PrismaModules> {
  * Interactive and batch transactions remain supported because the complete
  * $transaction call (including its callback) runs before the client closes.
  */
-async function withPrismaClient<T>(operation: (client: PrismaClient) => Promise<T>): Promise<T> {
+async function withPrismaClient<T>(
+  operation: (client: PrismaClient) => Promise<T>,
+): Promise<T> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL is not configured for the management database.');
@@ -56,7 +60,10 @@ async function withPrismaClient<T>(operation: (client: PrismaClient) => Promise<
     return await operation(client);
   } finally {
     await client.$disconnect().catch((error) => {
-      console.warn('[Prisma] Failed to close request-scoped database client:', error);
+      console.warn(
+        '[Prisma] Failed to close request-scoped database client:',
+        error,
+      );
     });
   }
 }
