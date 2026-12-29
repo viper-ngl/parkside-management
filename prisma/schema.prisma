@@ -391,6 +391,8 @@ model SessionType {
   schedule           schedule[]
   hostingRoles       role[]       @relation("SessionTypeTorole")
   hostingDepartments department[] @relation("SessionTypeTodepartment")
+
+  @@index([workspaceGroupId])
 }
 
 model schedule {
@@ -415,6 +417,7 @@ model sessionUser {
   user             user      @relation(fields: [userid], references: [userid])
 
   @@id([userid, sessionid, roleID, slot])
+  @@index([sessionid])
 }
 
 model Session {
@@ -439,6 +442,8 @@ model Session {
   logs               SessionLog[]
   notes              SessionNote[]
   users              sessionUser[]
+
+  @@index([sessionTypeId, date])
 }
 
 model SessionNote {
@@ -450,6 +455,8 @@ model SessionNote {
   updatedAt DateTime @updatedAt
   author    user     @relation(fields: [authorId], references: [userid])
   session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt(sort: Desc)])
 }
 
 model SessionLog {
