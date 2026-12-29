@@ -77,7 +77,8 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       );
       const mailboxes = assignments.flatMap((item) => {
         const discordId = String(item.discord_id || '');
-        if (!/^\d{15,25}$/.test(discordId) && !/^\d{1,20}$/.test(String(item.roblox_id || ''))) return [];
+        if (!/^\d{15,25}$/.test(discordId) && !/^\d{1,20}$/.test(String(item.roblox_id || '')))
+          return [];
         const profile = byDiscord.get(discordId);
         const row = {
           userId: profile?.user?.userid?.toString() || item.roblox_id || discordId,

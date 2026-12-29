@@ -1,8 +1,8 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
-import type { NextApiResponse } from 'next';
 import { syncGroupMembers } from '@/utils/permissionsManager';
+import type { NextApiResponse } from 'next';
 
 export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
   if (req.method !== 'POST') {

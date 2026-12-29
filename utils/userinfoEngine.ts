@@ -1,6 +1,6 @@
+import prisma from '@/utils/database';
 import { getRobloxUserInfo, getRobloxUsername } from '@/utils/roblox';
 import NodeCache from 'node-cache';
-import prisma from '@/utils/database';
 
 const cache = new NodeCache({ stdTTL: 300 });
 
@@ -26,11 +26,7 @@ async function getCachedUserInfo(userId: number) {
   // The user table is the canonical profile store consumed by Management APIs
   // and staff-facing features. Persist successful Roblox lookups once so every
   // page reads the same username, display name, and avatar.
-  if (
-    info.username &&
-    info.username !== 'Unknown User' &&
-    /^\d{1,20}$/.test(String(userId))
-  ) {
+  if (info.username && info.username !== 'Unknown User' && /^\d{1,20}$/.test(String(userId))) {
     try {
       const picture = getThumbnail(userId);
       await prisma.user.upsert({

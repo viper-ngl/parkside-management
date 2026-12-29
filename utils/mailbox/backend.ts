@@ -21,7 +21,9 @@ export async function mailboxBackendRequest<T>(
   // owner flag and bot-secret channel, so an unlinked owner can still manage
   // mailbox assignments. Personal mailbox endpoints accept the verified Roblox identity; Discord remains optional.
   if (!discordId && !robloxId && !ownerAdminRequest) {
-    const error = new Error('Your Management account must have a verified Roblox identity to use Parkside Mail.');
+    const error = new Error(
+      'Your Management account must have a verified Roblox identity to use Parkside Mail.',
+    );
     (error as Error & { status?: number }).status = 409;
     throw error;
   }
