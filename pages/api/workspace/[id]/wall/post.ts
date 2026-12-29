@@ -131,7 +131,12 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
       ),
     });
   } catch (error) {
-    const prismaError = error as { code?: string; message?: string; meta?: unknown; stack?: string };
+    const prismaError = error as {
+      code?: string;
+      message?: string;
+      meta?: unknown;
+      stack?: string;
+    };
     console.error('[Workspace Wall] Post creation failed:', {
       workspaceGroupId,
       code: prismaError?.code ?? null,
