@@ -99,7 +99,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         };
         if (
           query &&
-          ![row.username, row.address, discordId].some((value) =>
+          ![row.username, row.address, discordId, item.roblox_id].some((value) =>
             String(value || '')
               .toLowerCase()
               .includes(query),
