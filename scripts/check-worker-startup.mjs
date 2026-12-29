@@ -35,7 +35,9 @@ async function findProfiles(directory) {
 }
 
 const profiles = await findProfiles(resolve('.wrangler/tmp'));
-const profileStats = await Promise.all(profiles.map(async (path) => ({ path, modified: (await stat(path)).mtimeMs })));
+const profileStats = await Promise.all(
+  profiles.map(async (path) => ({ path, modified: (await stat(path)).mtimeMs })),
+);
 profileStats.sort((a, b) => b.modified - a.modified);
 
 if (!profiles.length) {
@@ -53,7 +55,9 @@ if (!profiles.length) {
     if (!node) return;
 
     const frame = node.callFrame ?? {};
-    const key = [frame.url ?? '', frame.lineNumber ?? -1, frame.functionName ?? '(anonymous)'].join(':');
+    const key = [frame.url ?? '', frame.lineNumber ?? -1, frame.functionName ?? '(anonymous)'].join(
+      ':',
+    );
     const entry = totals.get(key) ?? {
       function: frame.functionName || '(anonymous)',
       url: frame.url || '(runtime)',
@@ -76,12 +80,16 @@ if (!profiles.length) {
       sampledMicroseconds: undefined,
     }));
 
-  console.log(`[startup-profile] Parsed ${profilePath}; top sampled frames (local profile, not Cloudflare's exact startup timing):`);
+  console.log(
+    `[startup-profile] Parsed ${profilePath}; top sampled frames (local profile, not Cloudflare's exact startup timing):`,
+  );
   console.log(JSON.stringify(hottest, null, 2));
 }
 
 if (result.error) {
   console.error('[startup-profile] Wrangler check could not start:', result.error.message);
 } else if (result.status !== 0) {
-  console.error(`[startup-profile] Wrangler check exited with status ${result.status}; deployment will still run so Cloudflare remains the final validator.`);
+  console.error(
+    `[startup-profile] Wrangler check exited with status ${result.status}; deployment will still run so Cloudflare remains the final validator.`,
+  );
 }
