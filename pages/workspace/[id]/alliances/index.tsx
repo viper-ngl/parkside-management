@@ -49,10 +49,12 @@ export const getServerSideProps = withPermissionCheckSsr(async ({ req, res, para
   const wsId = parseInt(params?.id as string, 10);
   const users = await prisma.user.findMany({
     where: {
-      OR: [
-        { workspaceMemberships: { some: { workspaceGroupId: wsId } } },
-        { roles: { some: { workspaceGroupId: wsId } } },
-      ],
+      roles: {
+        some: {
+          workspaceGroupId: wsId,
+          permissions: { has: 'represent_alliance' },
+        },
+      },
     },
     select: {
       userid: true,
@@ -63,7 +65,7 @@ export const getServerSideProps = withPermissionCheckSsr(async ({ req, res, para
       },
     },
     orderBy: { username: 'asc' },
-    take: REP_RESULT_LIMIT,
+    take: 100,
   });
   const infoUsers = users.map((user) => ({
     userid: Number(user.userid),
