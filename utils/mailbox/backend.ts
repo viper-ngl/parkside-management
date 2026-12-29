@@ -28,10 +28,29 @@ export async function mailboxBackendRequest<T>(
     throw error;
   }
 
-  const ownerQuery = ownerAdminRequest
-    ? (path.includes('?') ? '&' : '?') + 'portal_owner=true'
-    : '';
-  return backendRequest<T>(`/mail${path}${ownerQuery}`, method, body, {
+  const [pathname, rawQuery = ''] = path.split('?');
+  const query = new URLSearchParams(rawQuery);
+  if (query.has('email') && !query.has('mailbox')) {
+    query.set('mailbox', query.get('email') || '');
+  }
+  query.delete('email');
+
+  const forwardedBody =
+    body && typeof body === 'object' && !Array.isArray(body)
+      ? { ...(body as Record<string, unknown>) }
+      : body;
+  if (forwardedBody && typeof forwardedBody === 'object') {
+    const payload = forwardedBody as Record<string, unknown>;
+    if (typeof payload.email === 'string' && !payload.mailbox) {
+      payload.mailbox = payload.email;
+    }
+    delete payload.email;
+  }
+
+  if (ownerAdminRequest) query.set('portal_owner', 'true');
+  const queryString = query.toString();
+  const normalizedPath = pathname + (queryString ? `?${queryString}` : '');
+  return backendRequest<T>(`/mail${normalizedPath}`, method, forwardedBody, {
     ...(discordId ? { 'x-discord-id': discordId } : {}),
     ...(robloxId ? { 'x-roblox-id': robloxId } : {}),
   });

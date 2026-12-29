@@ -166,15 +166,20 @@ const Wall: pageWithLayout<pageProps> = (props) => {
     setLoading(true);
 
     try {
-      const formData = new FormData();
-
-      formData.append('content', wallMessage);
+      let response;
 
       if (selectedImage) {
+        const formData = new FormData();
+        formData.append('content', wallMessage);
         formData.append('file', selectedImage);
+        response = await axios.post(`/api/workspace/${id}/wall/post`, formData);
+      } else {
+        response = await axios.post(
+          `/api/workspace/${id}/wall/post`,
+          { content: wallMessage.trim() },
+          { headers: { 'Content-Type': 'application/json' } },
+        );
       }
-
-      const response = await axios.post(`/api/workspace/${id}/wall/post`, formData);
 
       toast.success('Wall message posted!');
       setWallMessage('');
