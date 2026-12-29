@@ -73,7 +73,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       success: true,
       members: formattedMembers,
       total,
-      ...(search ? { search, limit: MAX_SEARCH_RESULTS, truncated: total > MAX_SEARCH_RESULTS } : {}),
+      ...(search
+        ? { search, limit: MAX_SEARCH_RESULTS, truncated: total > MAX_SEARCH_RESULTS }
+        : {}),
     });
   } catch (error) {
     console.error('Error in public workspace members API:', error);
