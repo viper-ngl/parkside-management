@@ -2,6 +2,7 @@ import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
 import type { NextApiResponse } from 'next';
+import { syncGroupMembers } from '@/utils/permissionsManager';
 
 export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
   if (req.method !== 'POST') {
@@ -23,7 +24,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       updatedShared: number;
       profileErrors?: Array<{ roblox_id: string; error: string }>;
     }>(req, '/admin/migrate-identities', 'POST', { forceRefresh: true });
-    return res.status(200).json({ success: true, ...result });
+    return res.status(200).json({ success: true, systemSync, ...result });
   } catch (error) {
     return res.status(mailboxErrorStatus(error)).json({
       success: false,
