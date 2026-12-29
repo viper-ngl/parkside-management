@@ -70,7 +70,22 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       data,
     });
   } catch (error) {
-    console.error('Workspace fetch error:', error);
+    const dbError = error as {
+      name?: string;
+      message?: string;
+      code?: string;
+      meta?: unknown;
+      clientVersion?: string;
+      stack?: string;
+    };
+    console.error('Workspace fetch error:', {
+      name: dbError?.name ?? 'UnknownError',
+      message: dbError?.message ?? String(error),
+      code: dbError?.code ?? null,
+      meta: dbError?.meta ?? null,
+      clientVersion: dbError?.clientVersion ?? null,
+      stack: dbError?.stack ?? null,
+    });
 
     return res.status(500).json({
       success: false,
