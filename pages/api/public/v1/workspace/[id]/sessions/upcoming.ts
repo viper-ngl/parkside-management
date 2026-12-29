@@ -43,6 +43,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const summaryOnly = ['true', '1'].includes(
     String(queryString(req.query.summary) || '').toLowerCase(),
   );
+  const includeTotal = queryString(req.query.includeTotal) !== 'false';
 
   const hoursAhead = boundedInteger(req.query.hoursAhead, DEFAULT_HOURS_AHEAD, 1, MAX_HOURS_AHEAD);
   const page = boundedInteger(req.query.page, 1, 1, MAX_PAGE);
