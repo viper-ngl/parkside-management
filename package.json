@@ -20,7 +20,8 @@
     "cf:build": "opennextjs-cloudflare build --config=wrangler.production.jsonc",
     "cf:deploy": "opennextjs-cloudflare deploy --config=wrangler.production.jsonc",
     "cf:test:build": "opennextjs-cloudflare build --config=wrangler.test.jsonc",
-    "cf:test:deploy": "opennextjs-cloudflare deploy --config=wrangler.test.jsonc"
+    "cf:test:deploy": "opennextjs-cloudflare deploy --config=wrangler.test.jsonc",
+    "cf:startup:check": "node scripts/check-worker-startup.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
