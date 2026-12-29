@@ -43,7 +43,7 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
     };
   }
 
-  const apiBase = (process.env.PARKSIDE_API_URL || '').trim().replace(/\\/+$/, '');
+  const apiBase = (process.env.PARKSIDE_API_URL || '').trim().replace(/\/+$/, '');
   const botSecret = process.env.BOT_SECRET;
   if (!apiBase) throw new Error('PARKSIDE_API_URL is not configured.');
   if (!botSecret) throw new Error('BOT_SECRET is not configured.');
@@ -87,7 +87,7 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
   const desiredDepartmentMemberships = new Map<string, Set<bigint>>();
 
   for (const member of members) {
-    if (!member.robloxId || !/^\\d{1,20}$/.test(member.robloxId)) {
+    if (!member.robloxId || !/^\d{1,20}$/.test(member.robloxId)) {
       skipped += 1;
       continue;
     }
