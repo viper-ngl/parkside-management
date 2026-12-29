@@ -87,113 +87,140 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
   const matchedDepartmentIds = new Set<string>();
   const matchedRoleIds = new Set<string>();
   const members = payload.members ?? [];
-  let added = 0;
-  let updated = 0;
-  let linked = 0;
+  const desiredUsers = new Map<bigint, { username: string; displayName: string; discordId: string; roleIds: Set<string>; departmentIds: Set<string> }>();
   let skipped = 0;
-  let roleMembershipsAdded = 0;
-  const desiredDepartmentMemberships = new Map<string, Set<bigint>>();
+  const matchedDepartmentIds = new Set<string>();
+  const matchedRoleIds = new Set<string>();
 
+  // Build the complete desired state in memory. Never issue database requests per Discord member.
   for (const member of members) {
-    if (!member.robloxId || !/^\d{1,20}$/.test(member.robloxId)) {
+    if (!member.robloxId || !/^\\d{1,20}$/.test(member.robloxId)) {
       skipped += 1;
       continue;
     }
 
-    const memberDepartmentMatches = new Set(
-      member.roleNames
-        .map(normalizeRoleName)
-        .map((name) => departmentByName.get(name))
-        .filter((department): department is (typeof departments)[number] => Boolean(department)),
-    );
-    const memberRoleMatches = new Set(
-      member.roleNames
-        .map(normalizeRoleName)
-        .map((name) => workspaceRoleByName.get(name))
-        .filter((role): role is (typeof workspaceRoles)[number] => Boolean(role)),
-    );
-    if (!memberDepartmentMatches.size && !memberRoleMatches.size) continue;
+    const memberDepartmentMatches = member.roleNames
+      .map(normalizeRoleName)
+      .map((name) => departmentByName.get(name))
+      .filter((department): department is (typeof departments)[number] => Boolean(department));
+    const memberRoleMatches = member.roleNames
+      .map(normalizeRoleName)
+      .map((name) => workspaceRoleByName.get(name))
+      .filter((role): role is (typeof workspaceRoles)[number] => Boolean(role));
+
+    if (!memberDepartmentMatches.length && !memberRoleMatches.length) continue;
 
     const userId = BigInt(member.robloxId);
     const username = member.robloxUsername?.trim() || `Roblox User ${member.robloxId}`;
-    const existingUser = await prisma.user.findUnique({
-      where: { userid: userId },
-      select: { userid: true, username: true },
-    });
-
-    await prisma.user.upsert({
-      where: { userid: userId },
-      create: {
-        userid: userId,
-        username,
-        displayName: member.displayName?.trim() || username,
-      },
-      update: {
-        ...(member.robloxUsername ? { username: member.robloxUsername } : {}),
-      },
-    });
-
-    await prisma.workspaceMember.upsert({
-      where: {
-        workspaceGroupId_userId: {
-          workspaceGroupId,
-          userId,
-        },
-      },
-      create: {
-        workspaceGroupId,
-        userId,
-        discordId: member.discordId,
-        joinDate: new Date(),
-      },
-      update: { discordId: member.discordId },
-    });
-
-    if (!existingUser) added += 1;
-    else updated += 1;
-    linked += 1;
+    const current = desiredUsers.get(userId) ?? {
+      username,
+      displayName: member.displayName?.trim() || username,
+      discordId: member.discordId,
+      roleIds: new Set<string>(),
+      departmentIds: new Set<string>(),
+    };
+    if (member.robloxUsername?.trim()) current.username = member.robloxUsername.trim();
+    if (member.displayName?.trim()) current.displayName = member.displayName.trim();
+    current.discordId = member.discordId;
 
     for (const role of memberRoleMatches) {
+      current.roleIds.add(role.id);
       matchedRoleIds.add(role.id);
-
-      // Keep the implicit user<->role relation in sync without a nested Prisma
-      // write. Nested relation writes require a transaction, which the Neon
-      // HTTP adapter used by the Cloudflare Worker does not support.
-      await prisma.$executeRaw`
-        INSERT INTO "_roleTouser" ("A", "B")
-        VALUES (${role.id}::uuid, ${userId})
-        ON CONFLICT ("A", "B") DO NOTHING
-      `;
-
-      const result = await prisma.roleMember.createMany({
-        data: [{ roleId: role.id, userId, manuallyAdded: false }],
-        skipDuplicates: true,
-      });
-      roleMembershipsAdded += result.count;
     }
-
     for (const department of memberDepartmentMatches) {
+      current.departmentIds.add(department.id);
       matchedDepartmentIds.add(department.id);
-      const ids = desiredDepartmentMemberships.get(department.id) ?? new Set<bigint>();
-      ids.add(userId);
-      desiredDepartmentMemberships.set(department.id, ids);
     }
+    desiredUsers.set(userId, current);
   }
 
-  let departmentMembershipsAdded = 0;
-  for (const [departmentId, userIds] of desiredDepartmentMemberships) {
-    const records = [...userIds].map((userId) => ({
+  const userRows = [...desiredUsers.entries()];
+  const userIds = userRows.map(([userId]) => userId);
+  const existingUsers = userIds.length
+    ? await prisma.user.findMany({ where: { userid: { in: userIds } }, select: { userid: true } })
+    : [];
+  const existingUserIds = new Set(existingUsers.map((user) => user.userid.toString()));
+  const added = userRows.filter(([userId]) => !existingUserIds.has(userId.toString())).length;
+  const updated = userRows.length - added;
+
+  // Use parameterized, chunked SQL upserts: one database request per batch rather than
+  // multiple Prisma requests for every linked Discord member.
+  const executeBulk = async (table: string, columns: string[], rows: unknown[][], conflict: string, update: string) => {
+    const batchSize = 300;
+    for (let offset = 0; offset < rows.length; offset += batchSize) {
+      const batch = rows.slice(offset, offset + batchSize);
+      const values: unknown[] = [];
+      const tuples = batch.map((row) => {
+        const placeholders = row.map((value) => {
+          values.push(value);
+          return `$${values.length}`;
+        });
+        return `(${placeholders.join(", ")})`;
+      });
+      const sql = `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES ${tuples.join(", ")} ON CONFLICT ${conflict} ${update}`;
+      await prisma.$executeRawUnsafe(sql, ...values);
+    }
+  };
+
+  const now = new Date();
+  await executeBulk(
+    "user",
+    ["userid", "username", "displayName"],
+    userRows.map(([userId, user]) => [userId.toString(), user.username, user.displayName]),
+    '("userid")',
+    'DO UPDATE SET "username" = COALESCE(EXCLUDED."username", "user"."username")',
+  );
+
+  await executeBulk(
+    "workspaceMember",
+    ["workspaceGroupId", "userId", "discordId", "joinDate"],
+    userRows.map(([userId, user]) => [workspaceGroupId, userId.toString(), user.discordId, now]),
+    '("workspaceGroupId", "userId")',
+    'DO UPDATE SET "discordId" = EXCLUDED."discordId"',
+  );
+
+  const roleRows = userRows.flatMap(([userId, user]) =>
+    [...user.roleIds].map((roleId) => ({ roleId, userId })),
+  );
+  if (roleRows.length) {
+    for (let offset = 0; offset < roleRows.length; offset += 500) {
+      await prisma.roleMember.createMany({
+        data: roleRows.slice(offset, offset + 500).map((row) => ({
+          roleId: row.roleId,
+          userId: row.userId,
+          manuallyAdded: false,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    // Keep the implicit user<->role relation used by existing permission queries in sync.
+    await executeBulk(
+      "_roleTouser",
+      ["A", "B"],
+      roleRows.map((row) => [row.roleId, row.userId.toString()]),
+      '("A", "B")',
+      "DO NOTHING",
+    );
+  }
+
+  const departmentRows = userRows.flatMap(([userId, user]) =>
+    [...user.departmentIds].map((departmentId) => ({
       departmentId,
       workspaceGroupId,
       userId,
-    }));
-    const result = await prisma.departmentMember.createMany({
-      data: records,
+    })),
+  );
+  for (let offset = 0; offset < departmentRows.length; offset += 500) {
+    await prisma.departmentMember.createMany({
+      data: departmentRows.slice(offset, offset + 500),
       skipDuplicates: true,
     });
-    departmentMembershipsAdded += result.count;
   }
 
+  const linked = userRows.length;
+  const roleMembershipsAdded = roleRows.length;
+  const departmentMembershipsAdded = departmentRows.length;
   if (matchedRoleIds.size) invalidateWorkspacePermissions(workspaceGroupId);
 
   return {
