@@ -1339,11 +1339,13 @@ export async function syncGroupMembers(
     }
   }
 
+  let departmentMembershipsAdded = 0;
   for (let offset = 0; offset < departmentRows.length; offset += 500) {
-    await prisma.departmentMember.createMany({
+    const result = await prisma.departmentMember.createMany({
       data: departmentRows.slice(offset, offset + 500),
       skipDuplicates: true,
     });
+    departmentMembershipsAdded += result.count;
   }
 
   await executeBulk(
@@ -1354,16 +1356,6 @@ export async function syncGroupMembers(
     'DO UPDATE SET "rankId" = EXCLUDED."rankId"',
   );
 
-  const departmentMembershipsAdded = departmentRows.length
-    ? (
-        await prisma.departmentMember.count({
-          where: {
-            workspaceGroupId: groupID,
-            userId: { in: userIds },
-          },
-        })
-      )
-    : 0;
 
   invalidateWorkspacePermissions(groupID);
 
