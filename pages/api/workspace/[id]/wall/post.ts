@@ -64,10 +64,10 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
       });
     }
 
-    const content = sanitizeHtml(
-      typeof rawContent === 'string' ? rawContent.trim() : '',
-      { allowedTags: [], allowedAttributes: {} },
-    ).slice(0, 10000);
+    const content = sanitizeHtml(typeof rawContent === 'string' ? rawContent.trim() : '', {
+      allowedTags: [],
+      allowedAttributes: {},
+    }).slice(0, 10000);
 
     if (!content) {
       return res.status(400).json({ success: false, error: 'Missing content' });
