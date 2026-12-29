@@ -140,7 +140,25 @@ export function withAuth(
 
       return await handler(authReq, res);
     } catch (error) {
-      console.error('Authenticated API request failed:', { path: req.url, error });
+      const apiError = error as {
+        name?: string;
+        message?: string;
+        code?: string;
+        meta?: unknown;
+        clientVersion?: string;
+        stack?: string;
+      };
+      console.error('Authenticated API request failed:', {
+        path: req.url,
+        error: {
+          name: apiError?.name ?? 'UnknownError',
+          message: apiError?.message ?? String(error),
+          code: apiError?.code ?? null,
+          meta: apiError?.meta ?? null,
+          clientVersion: apiError?.clientVersion ?? null,
+          stack: apiError?.stack ?? null,
+        },
+      });
       if (res.headersSent) return;
 
       return res.status(500).json({
