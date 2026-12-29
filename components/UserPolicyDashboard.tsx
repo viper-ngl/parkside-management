@@ -15,7 +15,7 @@ import {
 import axios from 'axios';
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
-import React, { FC, useState, useEffect } from 'react';
+import React, { FC, useCallback, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
 import { docsPanelShadow } from './docs/shell';
@@ -71,12 +71,7 @@ const UserPolicyDashboard: FC<UserPolicyDashboardProps> = ({
   const [viewingAcknowledgedPolicy, setViewingAcknowledgedPolicy] = useState<any>(null);
   const [showViewModal, setShowViewModal] = useState(false);
 
-  useEffect(() => {
-    fetchPolicyStatus();
-    fetchComplianceStats();
-  }, [workspaceId]);
-
-  const fetchPolicyStatus = async () => {
+  const fetchPolicyStatus = useCallback(async () => {
     try {
       const response = await axios.get(`/api/workspace/${workspaceId}/policies/acknowledgments`);
       setPendingPolicies(response.data.pendingPolicies || []);
@@ -86,9 +81,9 @@ const UserPolicyDashboard: FC<UserPolicyDashboardProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [workspaceId]);
 
-  const fetchComplianceStats = async () => {
+  const fetchComplianceStats = useCallback(async () => {
     try {
       const response = await axios.get(`/api/workspace/${workspaceId}/policies/compliance-stats`);
       if (response.data.success) {
@@ -97,7 +92,12 @@ const UserPolicyDashboard: FC<UserPolicyDashboardProps> = ({
     } catch (error) {
       console.error('Failed to fetch compliance statistics:', error);
     }
-  };
+  }, [workspaceId]);
+
+  useEffect(() => {
+    void fetchPolicyStatus();
+    void fetchComplianceStats();
+  }, [fetchPolicyStatus, fetchComplianceStats]);
 
   const handleAcknowledgeClick = (policy: PolicyDocument) => {
     setSelectedPolicy(policy);
