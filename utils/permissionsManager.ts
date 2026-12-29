@@ -864,7 +864,7 @@ export async function checkGroupRoles(groupID: number) {
               userid: BigInt(userId),
               username,
               picture: getThumbnail(userId),
-              roles: { connect: { id: workspaceRole.id } },
+              roles: { connect: roleConnections },
             },
             update: {
               username,
@@ -1088,7 +1088,7 @@ export async function syncGroupMembers(
       .replace(/s$/, '');
 
   const orbitRoleByName = new Map<string, (typeof roles)[number]>();
-  const orbitRoleByRobloxId = new Map<number, (typeof roles)[number]>();
+  const orbitRoleByRobloxId = new Map<number, (typeof roles)[number][]>();
   for (const role of roles) {
     const normalizedName = normalizeRankName(role.name);
     if (normalizedName && !orbitRoleByName.has(normalizedName)) {
@@ -1096,7 +1096,12 @@ export async function syncGroupMembers(
     }
     for (const groupRoleId of role.groupRoles ?? []) {
       const id = Number(groupRoleId);
-      if (Number.isSafeInteger(id) && id > 0) orbitRoleByRobloxId.set(id, role);
+      if (!Number.isSafeInteger(id) || id <= 0) continue;
+      const mappedRoles = orbitRoleByRobloxId.get(id) ?? [];
+      if (!mappedRoles.some((mappedRole) => mappedRole.id === role.id)) {
+        mappedRoles.push(role);
+      }
+      orbitRoleByRobloxId.set(id, mappedRoles);
     }
   }
 
@@ -1126,17 +1131,18 @@ export async function syncGroupMembers(
       );
     if (rankValue < minimumStaffRank && !isDevelopmentTeam && !isExecutiveLeadership) continue;
 
-    let matchedRole = orbitRoleByRobloxId.get(rankId);
-    if (!matchedRole && normalizedName) {
-      matchedRole = orbitRoleByName.get(normalizedName);
+    let matchedRoles = orbitRoleByRobloxId.get(rankId) ?? [];
+    if (matchedRoles.length === 0 && normalizedName) {
+      const matchedRole = orbitRoleByName.get(normalizedName);
       if (matchedRole) {
-        orbitRoleByRobloxId.set(rankId, matchedRole);
+        matchedRoles = [matchedRole];
+        orbitRoleByRobloxId.set(rankId, matchedRoles);
         const mappedIds = newlyMappedByRole.get(matchedRole.id) ?? [];
         mappedIds.push(BigInt(rankId));
         newlyMappedByRole.set(matchedRole.id, mappedIds);
       }
     }
-    if (!matchedRole) continue;
+    if (matchedRoles.length === 0) continue;
     trackedRanks.push(robloxRole);
   }
 
@@ -1211,8 +1217,9 @@ export async function syncGroupMembers(
   for (const [userId, { robloxRoleId, username, picture }] of userRoleMap.entries()) {
     if (bannedIds.has(userId)) continue;
 
-    const workspaceRole = orbitRoleByRobloxId.get(robloxRoleId);
-    if (!workspaceRole) continue;
+    const workspaceRoles = orbitRoleByRobloxId.get(robloxRoleId) ?? [];
+    if (workspaceRoles.length === 0) continue;
+    const roleConnections = workspaceRoles.map((workspaceRole) => ({ id: workspaceRole.id }));
 
     const existing = await prisma.user.findUnique({
       where: { userid: BigInt(userId) },
@@ -1222,10 +1229,8 @@ export async function syncGroupMembers(
       },
     });
 
-    const alreadyHasRole = existing?.roles.some((role) => role.id === workspaceRole.id);
-    const otherRoles = (existing?.roles ?? [])
-      .filter((role) => role.id !== workspaceRole.id)
-      .map((role) => ({ id: role.id }));
+    const existingRoleIds = new Set((existing?.roles ?? []).map((role) => role.id));
+    const missingRoles = workspaceRoles.filter((workspaceRole) => !existingRoleIds.has(workspaceRole.id));
 
     await prisma.user.upsert({
       where: { userid: BigInt(userId) },
@@ -1241,8 +1246,7 @@ export async function syncGroupMembers(
         displayName: existing?.displayName || username || existing?.username || `User ${userId}`,
         picture: picture || existing?.picture || getThumbnail(userId),
         roles: {
-          disconnect: otherRoles,
-          connect: { id: workspaceRole.id },
+          connect: missingRoles.map((workspaceRole) => ({ id: workspaceRole.id })),
         },
       },
     });
@@ -1296,7 +1300,7 @@ export async function syncGroupMembers(
     });
 
     if (!existing) added += 1;
-    else if (!alreadyHasRole || otherRoles.length > 0) updated += 1;
+    else if (missingRoles.length > 0) updated += 1;
   }
 
   invalidateWorkspacePermissions(groupID);
