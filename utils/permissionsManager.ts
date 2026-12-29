@@ -1058,6 +1058,8 @@ export async function syncGroupMembers(
   updated: number;
   checked: number;
   departmentMembershipsAdded: number;
+  warning?: string;
+  unmappedRanks?: string[];
 }> {
   if (!Number.isSafeInteger(groupID) || groupID <= 0) {
     throw new Error(`Invalid groupID: ${groupID}`);
@@ -1173,10 +1175,15 @@ export async function syncGroupMembers(
       })
       .map((role) => String(role.name))
       .slice(0, 20);
-    throw new Error(
-      'No eligible Roblox ranks matched an Orbit role. Create Orbit roles with names matching the Roblox group ranks, or map them manually. Eligible group ranks: ' +
-        (eligibleRanks.join(', ') || 'none'),
-    );
+    return {
+      added: 0,
+      updated: 0,
+      checked: 0,
+      departmentMembershipsAdded: 0,
+      warning:
+        'No eligible Roblox ranks are mapped to an Orbit role. Department synchronization will continue; map these ranks in workspace role settings to enable rank synchronization.',
+      unmappedRanks: eligibleRanks,
+    };
   }
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
