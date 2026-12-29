@@ -14,7 +14,7 @@ import axios from 'axios';
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/router';
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 
 interface ApiKey {
   id: string;
@@ -73,13 +73,7 @@ export const ApiKeys = ({ triggerToast }: { triggerToast: any }) => {
   });
   const [createdKey, setCreatedKey] = useState<{ key: string } | null>(null);
 
-  useEffect(() => {
-    if (typeof workspaceId === 'string' && workspaceId.length > 0) {
-      void fetchApiKeys();
-    }
-  }, [workspaceId]);
-
-  const fetchApiKeys = async () => {
+  const fetchApiKeys = useCallback(async () => {
     if (typeof workspaceId !== 'string' || !/^[1-9]\\d*$/.test(workspaceId)) {
       return;
     }
@@ -104,7 +98,13 @@ export const ApiKeys = ({ triggerToast }: { triggerToast: any }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [workspaceId, triggerToast]);
+
+  useEffect(() => {
+    if (typeof workspaceId === 'string' && workspaceId.length > 0) {
+      void fetchApiKeys();
+    }
+  }, [workspaceId, fetchApiKeys]);
 
   const createApiKey = async () => {
     try {
