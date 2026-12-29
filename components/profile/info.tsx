@@ -74,6 +74,9 @@ export function InformationPanel({ user, isUser, isAdmin }: InformationPanelProp
       if (birthdayDay != null && birthdayMonth != null) {
         setDay(birthdayDay > 0 ? String(birthdayDay) : '');
         setMonth(birthdayMonth > 0 ? String(birthdayMonth) : '');
+      } else {
+        setDay('');
+        setMonth('');
       }
     })();
     return () => {
