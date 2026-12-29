@@ -6,6 +6,8 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
+let clientPromise: Promise<PrismaClient> | undefined;
+
 /**
  * Keep Prisma and its Neon adapter out of the Cloudflare Worker's startup
  * path. Both packages are loaded only when the first database operation runs.
@@ -13,27 +15,27 @@ const globalForPrisma = globalThis as unknown as {
 async function getPrismaClient(): Promise<PrismaClient> {
   if (globalForPrisma.prisma) return globalForPrisma.prisma;
 
-  // Do not cache an in-flight initialization Promise at module scope. Cloudflare
-  // can reuse an isolate across requests, and awaiting a Promise created by a
-  // different request context can cancel the continuation and hang the request.
-  // Cache only the fully initialized client; each concurrent first request
-  // performs its own short initialization and then reuses the stored client.
-  const [{ PrismaClient }, { PrismaNeonHttp }] = await Promise.all([
-    import('@prisma/client'),
-    import('@prisma/adapter-neon'),
-  ]);
+  clientPromise ??= Promise.all([import('@prisma/client'), import('@prisma/adapter-neon')])
+    .then(([{ PrismaClient }, { PrismaNeonHttp }]) => {
+      const connectionString = process.env.DATABASE_URL;
 
-  const connectionString = process.env.DATABASE_URL;
+      if (!connectionString) {
+        throw new Error('DATABASE_URL is not configured for the management database.');
+      }
 
-  if (!connectionString) {
-    throw new Error('DATABASE_URL is not configured for the management database.');
-  }
+      const adapter = new PrismaNeonHttp(connectionString, {});
+      const client = new PrismaClient({ adapter });
 
-  const adapter = new PrismaNeonHttp(connectionString, {});
-  const client = new PrismaClient({ adapter });
+      globalForPrisma.prisma = client;
+      return client;
+    })
+    .catch((error) => {
+      // Allow a later request to retry if a transient initialization error occurs.
+      clientPromise = undefined;
+      throw error;
+    });
 
-  globalForPrisma.prisma = client;
-  return client;
+  return clientPromise;
 }
 
 function createDelegateProxy(model: string) {
