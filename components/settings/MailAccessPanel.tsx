@@ -153,7 +153,7 @@ export default function MailAccessPanel() {
     try {
       const { data } = await axios.post('/api/admin/mail-migrate');
       toast.success(
-        `Identity migration complete: ${data.linked} linked, ${data.unmatched} unmatched, ${data.refreshed} Roblox profiles refreshed.`,
+        `System sync complete: ${data.systemSync?.checked ?? 0} Parkside members checked, ${data.systemSync?.updated ?? 0} roles updated; ${data.linked} mailbox identities linked, ${data.unmatched} unmatched, ${data.refreshed} Roblox profiles refreshed.`,
       );
       if (Array.isArray(data.profileErrors) && data.profileErrors.length) {
         toast.error(`${data.profileErrors.length} Roblox profile lookups need another attempt.`);
