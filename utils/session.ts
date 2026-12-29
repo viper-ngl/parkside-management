@@ -210,14 +210,14 @@ async function createSession(userId: bigint, ipAddress?: string, userAgent?: str
     },
   });
 
-  setImmediate(async () => {
-    try {
-      const { checkUserRolesOnLogin } = await import('@/utils/permissionsManager');
-      await checkUserRolesOnLogin(userId);
-    } catch (err) {
-      console.error('[createSession] Role sync on login failed:', err);
-    }
-  });
+  // Cloudflare Workers do not provide Node.js setImmediate. Await the
+  // optional role sync so session creation cannot fail after the DB insert.
+  try {
+    const { checkUserRolesOnLogin } = await import('@/utils/permissionsManager');
+    await checkUserRolesOnLogin(userId);
+  } catch (err) {
+    console.error('[createSession] Role sync on login failed:', err);
+  }
 
   return {
     ...session,
