@@ -92,53 +92,53 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     // Keep the public feed compact and bound every response to 100 sessions.
     const sessions = await prisma.session.findMany({
-        where,
-        select: {
-          id: true,
-          name: true,
-          date: true,
-          startedAt: true,
-          ended: true,
-          cancelled: true,
-          cancellationReason: true,
-          type: true,
-          owner: { select: { userid: true, username: true, picture: true } },
-          sessionType: {
-            select: {
-              id: true,
-              name: true,
-              description: true,
-              gameId: true,
-              slots: true,
-            },
+      where,
+      select: {
+        id: true,
+        name: true,
+        date: true,
+        startedAt: true,
+        ended: true,
+        cancelled: true,
+        cancellationReason: true,
+        type: true,
+        owner: { select: { userid: true, username: true, picture: true } },
+        sessionType: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            gameId: true,
+            slots: true,
           },
-          ...(summaryOnly
-            ? { _count: { select: { users: true } } }
-            : {
-                users: {
-                  select: {
-                    slot: true,
-                    roleID: true,
-                    user: { select: { userid: true, username: true, picture: true } },
-                  },
-                },
-                notes: {
-                  select: {
-                    id: true,
-                    authorId: true,
-                    content: true,
-                    createdAt: true,
-                    updatedAt: true,
-                  },
-                  take: 50,
-                  orderBy: { createdAt: 'desc' as const },
-                },
-              }),
         },
-        orderBy: { date: 'asc' },
-        take,
-        skip,
-      });
+        ...(summaryOnly
+          ? { _count: { select: { users: true } } }
+          : {
+              users: {
+                select: {
+                  slot: true,
+                  roleID: true,
+                  user: { select: { userid: true, username: true, picture: true } },
+                },
+              },
+              notes: {
+                select: {
+                  id: true,
+                  authorId: true,
+                  content: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
+                take: 50,
+                orderBy: { createdAt: 'desc' as const },
+              },
+            }),
+      },
+      orderBy: { date: 'asc' },
+      take,
+      skip,
+    });
     // The session-announcement poller does not display total counts. Skipping
     // this second Prisma operation avoids creating another request-scoped
     // database client for every summary poll on Cloudflare Workers.
