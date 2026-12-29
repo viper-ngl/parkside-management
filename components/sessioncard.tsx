@@ -215,8 +215,6 @@ const SessionModal: React.FC<SessionModalProps> = ({
       await axios.patch(`/api/workspace/${workspaceId}/sessions/${session.id}/cancel`, {
         reason: cancelReason.trim(),
       });
-      session.cancelled = true;
-      session.cancellationReason = cancelReason.trim();
       setIsCancelExpanded(false);
       setCancelReason('');
       toast.success('Session cancelled');
@@ -239,7 +237,6 @@ const SessionModal: React.FC<SessionModalProps> = ({
 
       setIsUncancelling(true);
       await axios.delete(`/api/workspace/${workspaceId}/sessions/${session.id}/cancel`);
-      session.cancelled = false;
       toast.success('Session uncancelled');
       refreshSessionData();
     } catch (error: any) {
@@ -299,8 +296,6 @@ const SessionModal: React.FC<SessionModalProps> = ({
       );
       refreshSessionData();
 
-      session.owner = user || null;
-      session.ownerId = user ? user.userid : null;
     } catch (error: any) {
       console.error('Host claim error:', error);
       toast.error(error?.response?.data?.error || 'Failed to update host assignment');
