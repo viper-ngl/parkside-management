@@ -23,7 +23,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     return res.status(400).json({ success: false, error: 'Select at least one representative' });
   const representativeIds = [...new Set(reps.map((value: unknown) => String(value)))];
   if (representativeIds.some((value: string) => !/^\\d+$/.test(value) || BigInt(value) <= 0n))
-    return res.status(400).json({ success: false, error: 'One or more representatives are invalid' });
+    return res
+      .status(400)
+      .json({ success: false, error: 'One or more representatives are invalid' });
   const aid = req.query.aid;
   const workspaceId = Number.parseInt(req.query.id as string, 10);
   if (!Number.isSafeInteger(workspaceId) || workspaceId <= 0)
@@ -51,7 +53,8 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     if (eligible.length !== representativeIds.length)
       return res.status(400).json({
         success: false,
-        error: 'Every representative must have the represent alliance permission in this workspace.',
+        error:
+          'Every representative must have the represent alliance permission in this workspace.',
       });
 
     await prisma.ally.update({
