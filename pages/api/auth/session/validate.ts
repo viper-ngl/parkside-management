@@ -31,11 +31,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const hashedToken = hashToken(token);
 
-  const session = await prisma.authSession.findUnique({
-    where: {
-      token: hashedToken,
-    },
-  });
+  let session;
+  try {
+    session = await prisma.authSession.findUnique({
+      where: {
+        token: hashedToken,
+      },
+    });
+  } catch (error) {
+    const dbError = error as {
+      name?: string;
+      message?: string;
+      code?: string;
+      meta?: unknown;
+      clientVersion?: string;
+      stack?: string;
+    };
+    console.error('[Session Validate] Database lookup failed:', {
+      name: dbError?.name ?? 'UnknownError',
+      message: dbError?.message ?? String(error),
+      code: dbError?.code ?? null,
+      meta: dbError?.meta ?? null,
+      clientVersion: dbError?.clientVersion ?? null,
+      stack: dbError?.stack ?? null,
+    });
+    return res.status(500).json({ error: 'Session validation failed' });
+  }
 
   if (!session) {
     return res.status(401).json({
