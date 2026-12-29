@@ -212,24 +212,6 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       });
     }
 
-    const conflictingRoles = await prisma.role.findMany({
-      where: {
-        workspaceGroupId: workspaceId,
-        id: {
-          not: roleId,
-        },
-        groupRoles: {
-          hasSome: groupRoles.map((id: string | number) => BigInt(id)),
-        },
-      },
-    });
-
-    if (conflictingRoles.length > 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Each rank can only be assigned to one role.',
-      });
-    }
   }
 
   await prisma.role.updateMany({
