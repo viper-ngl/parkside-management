@@ -76,16 +76,16 @@ const Button: FC<Props> = (props) => {
   };
 
   const updateRole = async (id: number, roleid: string) => {
-    const userIndex = users.findIndex((user: any) => user.userid === id);
-    if (userIndex === -1) return;
-    const usi = users;
     const role = roles.find((role: any) => role.id === roleid);
     if (!role) return;
-    usi[userIndex].roles = [role];
-    setUsers([...usi]);
+
     await axios.post(`/api/workspace/${workspace.groupId}/settings/users/${id}/update`, {
       role: role.id,
     });
+
+    setUsers((currentUsers) =>
+      currentUsers.map((user: any) => (user.userid === id ? { ...user, roles: [role] } : user)),
+    );
   };
 
   const removeUser = async (id: number) => {
