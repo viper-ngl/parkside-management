@@ -144,9 +144,10 @@ export const getServerSideProps = withPermissionCheckSsr(async ({ req, res, para
       })
     : null;
 
-  const role = currentUser?.roles[0];
-  const isOwner = role?.isOwnerRole ?? false;
-  const perm = (p: string) => isOwner || role?.permissions?.includes(p) || false;
+  const currentRoles = currentUser?.roles ?? [];
+  const isOwner = currentRoles.some((role) => role.isOwnerRole);
+  const perm = (permission: string) =>
+    isOwner || currentRoles.some((role) => role.permissions?.includes(permission)) || false;
 
   const hasManagePermissions = perm('create_alliances');
 
