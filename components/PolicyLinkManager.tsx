@@ -17,7 +17,7 @@ import {
 import axios from 'axios';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import React, { FC, useState, useEffect } from 'react';
+import React, { FC, useCallback, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
 interface PolicyLink {
@@ -70,13 +70,7 @@ const PolicyLinkManager: FC<PolicyLinkManagerProps> = ({
     name: string;
   } | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchLinks();
-    }
-  }, [isOpen, workspaceId, document.id]);
-
-  const fetchLinks = async () => {
+  const fetchLinks = useCallback(async () => {
     setIsLoading(true);
     try {
       const response = await axios.get(
@@ -89,7 +83,11 @@ const PolicyLinkManager: FC<PolicyLinkManagerProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [workspaceId, document.id]);
+
+  useEffect(() => {
+    if (isOpen) void fetchLinks();
+  }, [isOpen, fetchLinks]);
 
   const createLink = async () => {
     if (!newLinkForm.name.trim()) {
