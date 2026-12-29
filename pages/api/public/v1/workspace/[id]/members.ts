@@ -3,6 +3,7 @@ import prisma from '@/utils/database';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 const MAX_SEARCH_RESULTS = 100;
+const DEFAULT_PAGE_SIZE = 100;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET')
@@ -17,6 +18,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const rawSearch = Array.isArray(req.query.search) ? req.query.search[0] : req.query.search;
   const search = typeof rawSearch === 'string' ? rawSearch.trim().slice(0, 80) : '';
+  const rawLimit = Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit;
+  const rawPage = Array.isArray(req.query.page) ? req.query.page[0] : req.query.page;
+  const requestedLimit = Number(rawLimit);
+  const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+    ? Math.min(Math.floor(requestedLimit), MAX_SEARCH_RESULTS)
+    : DEFAULT_PAGE_SIZE;
+  const requestedPage = Number(rawPage);
+  const page = Number.isFinite(requestedPage) && requestedPage > 0
+    ? Math.floor(requestedPage)
+    : 1;
+  const skip = (page - 1) * limit;
 
   try {
     const key = await validateApiKey(apiKey, workspaceId);
@@ -41,7 +53,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const [members, total] = await Promise.all([
       prisma.workspaceMember.findMany({
         where,
-        ...(search ? { take: MAX_SEARCH_RESULTS } : {}),
+        take: limit,
+        skip,
         select: {
           user: {
             select: {
@@ -73,9 +86,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       success: true,
       members: formattedMembers,
       total,
-      ...(search
-        ? { search, limit: MAX_SEARCH_RESULTS, truncated: total > MAX_SEARCH_RESULTS }
-        : {}),
+      limit,
+      page,
+      totalPages: Math.ceil(total / limit),
+      ...(search ? { search, truncated: total > skip + members.length } : {}),
     });
   } catch (error) {
     console.error('Error in public workspace members API:', error);
