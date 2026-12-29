@@ -47,25 +47,29 @@ const REP_RESULT_LIMIT = 20;
 
 export const getServerSideProps = withPermissionCheckSsr(async ({ req, res, params }) => {
   const wsId = parseInt(params?.id as string, 10);
-  let users = await prisma.user.findMany({
+  const users = await prisma.user.findMany({
     where: {
+      OR: [
+        { workspaceMemberships: { some: { workspaceGroupId: wsId } } },
+        { roles: { some: { workspaceGroupId: wsId } } },
+      ],
+    },
+    select: {
+      userid: true,
+      username: true,
       roles: {
-        some: {
-          workspaceGroupId: wsId,
-          permissions: {
-            has: 'represent_alliance',
-          },
-        },
+        where: { workspaceGroupId: wsId },
+        select: { permissions: true },
       },
     },
     orderBy: { username: 'asc' },
     take: REP_RESULT_LIMIT,
   });
-  const infoUsers: any = users.map((user: any) => ({
+  const infoUsers = users.map((user) => ({
     userid: Number(user.userid),
     username: user.username,
     thumbnail: getThumbnail(user.userid),
-    canRep: true,
+    canRep: user.roles.some((role) => role.permissions.includes('represent_alliance')),
   }));
 
   const allies: any = await prisma.ally.findMany({
