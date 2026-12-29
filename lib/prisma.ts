@@ -35,8 +35,8 @@ async function loadPrismaModules(): Promise<PrismaModules> {
  * and hanging unrelated API routes. A short-lived client keeps its pool and
  * all transaction work inside the originating request operation.
  *
- * Interactive and batch transactions remain supported because the complete
- * $transaction call (including its callback) runs before the client closes.
+ * Interactive transactions remain supported because the complete $transaction
+ * call (including its callback) runs before the client closes.
  */
 async function withPrismaClient<T>(operation: (client: PrismaClient) => Promise<T>): Promise<T> {
   const connectionString = process.env.DATABASE_URL;
