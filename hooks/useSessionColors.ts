@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export type SessionColors = {
   recurring: string;
@@ -21,7 +21,7 @@ export const useSessionColors = (workspaceId: number | string | undefined) => {
   const [sessionColors, setSessionColors] = useState<SessionColors>(defaultSessionColors);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchSessionColors = async () => {
+  const fetchSessionColors = useCallback(async () => {
     if (!workspaceId) return;
     try {
       setIsLoading(true);
@@ -37,12 +37,11 @@ export const useSessionColors = (workspaceId: number | string | undefined) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [workspaceId]);
 
   useEffect(() => {
-    if (!workspaceId) return;
-    fetchSessionColors();
-  }, [workspaceId]);
+    void fetchSessionColors();
+  }, [fetchSessionColors]);
 
   const getSessionTypeColor = (sessionType: string | null | undefined): string => {
     if (!sessionType) return sessionColors.other;
