@@ -70,8 +70,6 @@ const Color: FC<props> = ({ triggerToast, isSidebarExpanded }) => {
     }
   }, [workspace?.groupTheme, (workspace as any)?.groupDarkTheme]);
 
-
-
   const applyColorLocally = useCallback(
     (color: string) => {
       setSelectedColor(color);
