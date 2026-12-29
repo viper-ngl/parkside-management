@@ -121,6 +121,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
   const [clearModalOpen, setClearModalOpen] = React.useState(false);
   const [syncing, setSyncing] = React.useState(false);
   const [syncingMembers, setSyncingMembers] = React.useState(false);
+  const [syncingDiscord, setSyncingDiscord] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
   const [workspace] = useRecoilState(workspacestate);
   const router = useRouter();
@@ -489,6 +490,30 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
     }
   };
 
+  const syncDiscordWorkspace = async () => {
+    if (syncingDiscord || !workspace.groupId) return;
+    setSyncingDiscord(true);
+    try {
+      const { data } = await axios.post(
+        `/api/workspace/${workspace.groupId}/settings/departments/sync-discord`,
+      );
+      if (!data?.success) throw new Error(data?.error || 'Discord synchronization failed');
+
+      toast.success(
+        `Discord sync complete · ${data.matchedRoles ?? 0} roles matched · ${data.roleMembershipsAdded ?? 0} role assignments added · ${data.matchedDepartments ?? 0} departments matched · ${data.departmentMembershipsAdded ?? 0} department assignments added · ${data.skipped ?? 0} unlinked members skipped`,
+        { duration: 8000 },
+      );
+      router.reload();
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.error || error?.message || 'Unable to synchronize Discord roles and departments.',
+        { duration: 8000 },
+      );
+    } finally {
+      setSyncingDiscord(false);
+    }
+  };
+
   const clearRoles = async () => {
     setClearing(true);
     try {
@@ -545,8 +570,21 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
           <div className='flex flex-wrap gap-2'>
             <button
               type='button'
+              onClick={syncDiscordWorkspace}
+              disabled={syncing || syncingMembers || syncingDiscord || clearing}
+              className='inline-flex items-center justify-center rounded-xl bg-zinc-100 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
+            >
+              {syncingDiscord ? (
+                <IconLoader2 size={16} className='mr-1.5 shrink-0 animate-spin' />
+              ) : (
+                <IconRefresh size={16} className='mr-1.5 shrink-0' />
+              )}
+              {syncingDiscord ? 'Syncing Discord' : 'Sync Discord Roles'}
+            </button>
+            <button
+              type='button'
               onClick={newRole}
-              disabled={syncing || syncingMembers || clearing}
+              disabled={syncing || syncingMembers || syncingDiscord || clearing}
               className='inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-primary/90 disabled:opacity-50'
             >
               <IconPlus
