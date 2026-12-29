@@ -82,13 +82,13 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       const result = await mailboxBackendRequest<{
         shared?: Array<{
           email: string;
-          members: Array<{ discord_id: string; discord_name?: string; group_role?: string }>;
+          members: Array<{ discord_id?: string | null; discord_name?: string; roblox_id?: string | null; roblox_username?: string | null; display_name?: string | null; roblox_avatar?: string | null; group_rank?: number; group_rank_name?: string | null; group_role?: string | null }>;
         }>;
       }>(req, '/admin/shared', 'GET');
       const shared = result.shared ?? [];
       const ids = [
         ...new Set(
-          shared.flatMap((entry) => entry.members.map((member) => String(member.discord_id))),
+          shared.flatMap((entry) => entry.members.map((member) => String(member.discord_id || '')).filter(Boolean)),
         ),
       ];
       const profiles = ids.length
