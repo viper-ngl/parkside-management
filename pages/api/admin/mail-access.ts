@@ -96,7 +96,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         }>;
       }>(req, '/admin/shared', 'GET');
       const shared = result.shared ?? [];
-      const ids = [
+      const ids: string[] = [
         ...new Set(
           shared.flatMap((entry) =>
             entry.members.map((member) => String(member.discord_id || '')).filter(Boolean),
