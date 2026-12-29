@@ -81,13 +81,13 @@ if (!profiles.length) {
     }));
 
   console.log(
-    `[startup-profile] Parsed ${profilePath}; top sampled frames (local profile, not Cloudflare"s exact startup timing):`,
+    `[startup-profile] Parsed ${profilePath}; top sampled frames (local profile, not exact Cloudflare startup timing):`,
   );
   console.log(JSON.stringify(hottest, null, 2));
 }
 
 if (result.error) {
-  console.error("[startup-profile] Wrangler check could not start:', result.error.message);
+  console.error("[startup-profile] Wrangler check could not start:", result.error.message);
 } else if (result.status !== 0) {
   console.error(
     `[startup-profile] Wrangler check exited with status ${result.status}; deployment will still run so Cloudflare remains the final validator.`,
