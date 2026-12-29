@@ -39,7 +39,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
 
   const rawWorkspaceId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
   const workspaceGroupId =
-    typeof rawWorkspaceId === 'string' && /^[1-9]\\d*$/.test(rawWorkspaceId)
+    typeof rawWorkspaceId === 'string' && /^[1-9]\d*$/.test(rawWorkspaceId)
       ? Number(rawWorkspaceId)
       : NaN;
   if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0) {
