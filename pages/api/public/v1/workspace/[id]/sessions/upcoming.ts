@@ -14,7 +14,12 @@ function queryString(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function boundedInteger(value: string | string[] | undefined, fallback: number, min: number, max: number): number {
+function boundedInteger(
+  value: string | string[] | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
   const raw = queryString(value);
   if (!raw || !/^\d+$/.test(raw)) return fallback;
   return Math.min(max, Math.max(min, Number(raw)));
@@ -35,7 +40,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const status = queryString(req.query.status);
   const hideClaimed = queryString(req.query.hideClaimed);
   const showClaimed = queryString(req.query.showClaimed);
-  const summaryOnly = ['true', '1'].includes(String(queryString(req.query.summary) || '').toLowerCase());
+  const summaryOnly = ['true', '1'].includes(
+    String(queryString(req.query.summary) || '').toLowerCase(),
+  );
 
   const hoursAhead = boundedInteger(req.query.hoursAhead, DEFAULT_HOURS_AHEAD, 1, MAX_HOURS_AHEAD);
   const page = boundedInteger(req.query.page, 1, 1, MAX_PAGE);
@@ -50,7 +57,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (start >= end)
     return res.status(400).json({ success: false, error: 'startDate must be before endDate' });
   if (hideClaimed === 'true' && showClaimed === 'true')
-    return res.status(400).json({ success: false, error: 'hideClaimed and showClaimed cannot both be true' });
+    return res
+      .status(400)
+      .json({ success: false, error: 'hideClaimed and showClaimed cannot both be true' });
   if (status && !['scheduled', 'in-progress', 'ended', 'missed'].includes(status))
     return res.status(400).json({ success: false, error: 'Invalid status filter: ' + status });
 
