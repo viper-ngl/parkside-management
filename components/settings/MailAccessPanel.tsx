@@ -38,7 +38,8 @@ export default function MailAccessPanel() {
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
-  const [saving, setSaving] = useState(false);\n  const [migrating, setMigrating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [migrating, setMigrating] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
