@@ -87,7 +87,16 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
   const matchedDepartmentIds = new Set<string>();
   const matchedRoleIds = new Set<string>();
   const members = payload.members ?? [];
-  const desiredUsers = new Map<bigint, { username: string; displayName: string; discordId: string; roleIds: Set<string>; departmentIds: Set<string> }>();
+  const desiredUsers = new Map<
+    bigint,
+    {
+      username: string;
+      displayName: string;
+      discordId: string;
+      roleIds: Set<string>;
+      departmentIds: Set<string>;
+    }
+  >();
   let skipped = 0;
   const matchedDepartmentIds = new Set<string>();
   const matchedRoleIds = new Set<string>();
@@ -145,7 +154,13 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
 
   // Use parameterized, chunked SQL upserts: one database request per batch rather than
   // multiple Prisma requests for every linked Discord member.
-  const executeBulk = async (table: string, columns: string[], rows: unknown[][], conflict: string, update: string) => {
+  const executeBulk = async (
+    table: string,
+    columns: string[],
+    rows: unknown[][],
+    conflict: string,
+    update: string,
+  ) => {
     const batchSize = 300;
     for (let offset = 0; offset < rows.length; offset += batchSize) {
       const batch = rows.slice(offset, offset + batchSize);
@@ -155,25 +170,25 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
           values.push(value);
           return `$${values.length}`;
         });
-        return `(${placeholders.join(", ")})`;
+        return `(${placeholders.join(', ')})`;
       });
-      const sql = `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES ${tuples.join(", ")} ON CONFLICT ${conflict} ${update}`;
+      const sql = `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(', ')}) VALUES ${tuples.join(', ')} ON CONFLICT ${conflict} ${update}`;
       await prisma.$executeRawUnsafe(sql, ...values);
     }
   };
 
   const now = new Date();
   await executeBulk(
-    "user",
-    ["userid", "username", "displayName"],
+    'user',
+    ['userid', 'username', 'displayName'],
     userRows.map(([userId, user]) => [userId.toString(), user.username, user.displayName]),
     '("userid")',
     'DO UPDATE SET "username" = COALESCE(EXCLUDED."username", "user"."username")',
   );
 
   await executeBulk(
-    "workspaceMember",
-    ["workspaceGroupId", "userId", "discordId", "joinDate"],
+    'workspaceMember',
+    ['workspaceGroupId', 'userId', 'discordId', 'joinDate'],
     userRows.map(([userId, user]) => [workspaceGroupId, userId.toString(), user.discordId, now]),
     '("workspaceGroupId", "userId")',
     'DO UPDATE SET "discordId" = EXCLUDED."discordId"',
@@ -198,11 +213,11 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
 
     // Keep the implicit user<->role relation used by existing permission queries in sync.
     await executeBulk(
-      "_roleTouser",
-      ["A", "B"],
+      '_roleTouser',
+      ['A', 'B'],
       roleRows.map((row) => [row.roleId, row.userId.toString()]),
       '("A", "B")',
-      "DO NOTHING",
+      'DO NOTHING',
     );
   }
 
