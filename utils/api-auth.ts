@@ -26,17 +26,8 @@ export async function validateApiKey(apiKey: string, workspaceId: string | numbe
   if (key.expiresAt && key.expiresAt.getTime() <= Date.now()) return null;
   if (key.workspaceGroupId !== numericWorkspaceId) return null;
 
-  // Usage telemetry must not delay or affect authentication.
-  void prisma.apiKey
-    .update({
-      where: {
-        id: key.id,
-      },
-      data: {
-        lastUsed: new Date(),
-      },
-    })
-    .catch(() => {});
-
+  // Do not launch a fire-and-forget Prisma write from a Worker request.
+  // The adapter is request-scoped; detached work can outlive the request
+  // context, open another connection, and push the Worker over its CPU budget.
   return key;
 }
