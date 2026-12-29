@@ -340,10 +340,19 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
 
     const user = await prisma.user.findFirst({
       where: { userid: uid },
-      include: {
-        roles: { where: { workspaceGroupId: workspaceId } },
-        workspaceMemberships: { where: { workspaceGroupId: workspaceId } },
-        workspaceBans: { where: { workspaceGroupId: workspaceId }, select: { id: true } },
+      select: {
+        roles: {
+          where: { workspaceGroupId: workspaceId },
+          select: { permissions: true },
+        },
+        workspaceMemberships: {
+          where: { workspaceGroupId: workspaceId },
+          select: { isAdmin: true },
+        },
+        workspaceBans: {
+          where: { workspaceGroupId: workspaceId },
+          select: { id: true },
+        },
       },
     });
     if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
@@ -442,10 +451,19 @@ export function withPermissionCheckSsr(
 
     const user = await prisma.user.findFirst({
       where: { userid: uid },
-      include: {
-        roles: { where: { workspaceGroupId: workspaceId } },
-        workspaceMemberships: { where: { workspaceGroupId: workspaceId } },
-        workspaceBans: { where: { workspaceGroupId: workspaceId }, select: { id: true } },
+      select: {
+        roles: {
+          where: { workspaceGroupId: workspaceId },
+          select: { permissions: true },
+        },
+        workspaceMemberships: {
+          where: { workspaceGroupId: workspaceId },
+          select: { isAdmin: true },
+        },
+        workspaceBans: {
+          where: { workspaceGroupId: workspaceId },
+          select: { id: true },
+        },
       },
     });
     if (!user) return { redirect: { destination: '/', permanent: false } };
