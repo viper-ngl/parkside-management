@@ -65,14 +65,14 @@ const DepartmentsManager: FC<Props> = ({ departments, setDepartments, users }) =
       );
       const result = response.data || {};
       toast.success(
-        `Discord sync complete. ${result.membershipsAdded || 0} department assignments added; ${result.skipped || 0} unlinked members skipped.`,
+        `Discord sync complete · ${result.matchedRoles ?? 0} roles matched · ${result.roleMembershipsAdded ?? 0} role assignments added · ${result.matchedDepartments ?? 0} departments matched · ${result.departmentMembershipsAdded ?? 0} department assignments added · ${result.skipped ?? 0} unlinked members skipped.`,
         { duration: 6000 },
       );
     } catch (error: any) {
       const message =
         error?.response?.data?.error ||
         error?.message ||
-        'Unable to synchronize Discord department roles.';
+        'Unable to synchronize Discord roles and departments.';
       toast.error(message, { duration: 7000 });
     } finally {
       setSyncingDiscord(false);
@@ -292,7 +292,7 @@ const DepartmentsManager: FC<Props> = ({ departments, setDepartments, users }) =
                     className='mr-1.5'
                   />
                 )}
-                {syncingDiscord ? 'Syncing Discord' : 'Sync Discord Roles'}
+                {syncingDiscord ? 'Syncing Discord' : 'Sync Discord Roles & Departments'}
               </button>
               <button
                 type='button'
