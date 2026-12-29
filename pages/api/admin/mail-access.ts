@@ -153,8 +153,8 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         .trim()
         .toLowerCase();
       const department = String(req.body?.department || '').trim();
-      const discordIds = Array.isArray(req.body?.discordIds)
-        ? [...new Set(req.body.discordIds.map((id: unknown) => String(id).trim()))]
+      const discordIds: string[] = Array.isArray(req.body?.discordIds)
+        ? [...new Set<string>(req.body.discordIds.map((id: unknown) => String(id).trim()))]
         : [];
       if (
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
