@@ -21,6 +21,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     hideClaimed,
     showClaimed,
     hoursAhead,
+    summary,
   } = req.query;
 
   const DEFAULT_HOURS_AHEAD = 24;
@@ -98,8 +99,35 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       }
     }
 
+    const summaryOnly = summary === 'true' || summary === '1';
     const [sessions, total] = await Promise.all([
-      prisma.session.findMany({
+      prisma.session.findMany(summaryOnly ? {
+        where,
+        select: {
+          id: true,
+          name: true,
+          date: true,
+          startedAt: true,
+          ended: true,
+          cancelled: true,
+          cancellationReason: true,
+          type: true,
+          owner: { select: { userid: true, username: true, picture: true } },
+          sessionType: {
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              gameId: true,
+              slots: true,
+            },
+          },
+          _count: { select: { users: true } },
+        },
+        orderBy: { date: 'asc' },
+        take,
+        skip,
+      } : {
         where,
         include: {
           owner: { select: { userid: true, username: true, picture: true } },
@@ -149,7 +177,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
             thumbnail: session.owner.picture,
           }
         : null,
-      participants: session.users.map((u) => ({
+      participantsCount: summaryOnly ? session._count.users : session.users.length,
+      participants: summaryOnly ? [] : session.users.map((u) => ({
         userId: Number(u.user.userid),
         username: u.user.username,
         thumbnail: u.user.picture,
@@ -163,7 +192,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           : session.date < new Date()
             ? 'missed'
             : 'scheduled',
-      notes: session.notes.map((note) => ({
+      notes: summaryOnly ? [] : session.notes.map((note) => ({
         id: note.id,
         authorId: note.authorId,
         content: note.content,
