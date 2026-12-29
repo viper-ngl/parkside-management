@@ -13,7 +13,8 @@ export async function mailboxBackendRequest<T>(
     where: { userid: req.auth.userId },
     select: { userid: true, isOwner: true, discordUser: { select: { discordUserId: true } } },
   });
-  const discordId = identity?.discordUser?.discordUserId?.toString();\n  const robloxId = identity?.userid?.toString();
+  const discordId = identity?.discordUser?.discordUserId?.toString();
+  const robloxId = identity?.userid?.toString();
   const ownerAdminRequest = identity?.isOwner === true && path.startsWith('/admin/');
 
   // Owner-only administration endpoints are authorized by the backend's
@@ -29,7 +30,8 @@ export async function mailboxBackendRequest<T>(
     ? (path.includes('?') ? '&' : '?') + 'portal_owner=true'
     : '';
   return backendRequest<T>(`/mail${path}${ownerQuery}`, method, body, {
-    ...(discordId ? { 'x-discord-id': discordId } : {}),\n    ...(robloxId ? { 'x-roblox-id': robloxId } : {}),
+    ...(discordId ? { 'x-discord-id': discordId } : {}),
+    ...(robloxId ? { 'x-roblox-id': robloxId } : {}),
   });
 }
 
