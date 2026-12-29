@@ -1230,9 +1230,15 @@ export async function syncGroupMembers(
   let updated = 0;
   const roleRows: Array<{ roleId: string; userId: bigint }> = [];
   const membershipRows: Array<{ workspaceGroupId: number; userId: bigint }> = [];
-  const departmentRows: Array<{ departmentId: string; workspaceGroupId: number; userId: bigint }> = [];
+  const departmentRows: Array<{ departmentId: string; workspaceGroupId: number; userId: bigint }> =
+    [];
   const rankRows: Array<{ userId: bigint; rankId: bigint; workspaceGroupId: number }> = [];
-  const userWriteRows: Array<{ userid: bigint; username: string; displayName: string; picture: string | null }> = [];
+  const userWriteRows: Array<{
+    userid: bigint;
+    username: string;
+    displayName: string;
+    picture: string | null;
+  }> = [];
 
   for (const [userId, { robloxRoleId, username, picture }] of userRows) {
     const workspaceRoles = orbitRoleByRobloxId.get(robloxRoleId) ?? [];
@@ -1354,7 +1360,6 @@ export async function syncGroupMembers(
     '("userId", "workspaceGroupId")',
     'DO UPDATE SET "rankId" = EXCLUDED."rankId"',
   );
-
 
   invalidateWorkspacePermissions(groupID);
 
