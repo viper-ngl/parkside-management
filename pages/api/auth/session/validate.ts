@@ -35,10 +35,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     where: {
       token: hashedToken,
     },
-
-    include: {
-      user: true,
-    },
   });
 
   if (!session) {
