@@ -1,0 +1,65 @@
+name: Deploy Parkside Management to Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'pages/api/workspace/**'
+      - 'pages/workspace/**'
+      - 'components/home/**'
+      - 'utils/mailbox/**'
+      - 'pages/api/mail/**'
+      - 'lib/**'
+      - 'prisma/**'
+      - 'next.config.js'
+      - 'wrangler.production.jsonc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parkside-management-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy production Worker
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 93b1e5a1e423da47d3a6645df965c2e2
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Verify deployment credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN repository secret before deploying."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build OpenNext Worker
+        run: pnpm cf:build
+
+      - name: Deploy production Worker
+        run: pnpm cf:deploy
