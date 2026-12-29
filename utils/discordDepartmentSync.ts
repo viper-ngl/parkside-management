@@ -84,8 +84,6 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
   const workspaceRoleByName = new Map(
     workspaceRoles.map((role) => [normalizeRoleName(role.name), role]),
   );
-  const matchedDepartmentIds = new Set<string>();
-  const matchedRoleIds = new Set<string>();
   const members = payload.members ?? [];
   const desiredUsers = new Map<
     bigint,
@@ -183,7 +181,7 @@ export async function syncDiscordDepartmentMembers(workspaceGroupId: number) {
     ['userid', 'username', 'displayName'],
     userRows.map(([userId, user]) => [userId.toString(), user.username, user.displayName]),
     '("userid")',
-    'DO UPDATE SET "username" = COALESCE(EXCLUDED."username", "user"."username")',
+    'DO UPDATE SET "username" = COALESCE(EXCLUDED."username", "user"."username"), "displayName" = COALESCE(EXCLUDED."displayName", "user"."displayName")',
   );
 
   await executeBulk(
