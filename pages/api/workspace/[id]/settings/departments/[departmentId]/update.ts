@@ -47,8 +47,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (body.color !== undefined) {
     if (
       body.color !== null &&
-      (typeof body.color !== 'string' ||
-        !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(body.color))
+      (typeof body.color !== 'string' || !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(body.color))
     ) {
       return res.status(400).json({ error: 'Department color must be a valid hex color' });
     }
@@ -62,7 +61,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   } else if (body.leadUserId !== undefined) {
     try {
       if (
-        (typeof body.leadUserId !== 'string' && typeof body.leadUserId !== 'number' &&
+        (typeof body.leadUserId !== 'string' &&
+          typeof body.leadUserId !== 'number' &&
           typeof body.leadUserId !== 'bigint') ||
         !/^\d+$/.test(String(body.leadUserId))
       ) {
