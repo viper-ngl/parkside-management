@@ -1,6 +1,6 @@
 'use client';
 
-import { IconLoader2, IconSearch, IconTrash, IconUserPlus } from '@tabler/icons-react';
+import { IconLoader2, IconRefresh, IconSearch, IconTrash, IconUserPlus } from '@tabler/icons-react';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
@@ -38,7 +38,7 @@ export default function MailAccessPanel() {
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);\n  const [migrating, setMigrating] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -148,6 +148,24 @@ export default function MailAccessPanel() {
     }
   };
 
+  const migrateIdentities = async () => {
+    setMigrating(true);
+    try {
+      const { data } = await axios.post('/api/admin/mail-migrate');
+      toast.success(
+        `Identity migration complete: ${data.linked} linked, ${data.unmatched} unmatched, ${data.refreshed} Roblox profiles refreshed.`,
+      );
+      if (Array.isArray(data.profileErrors) && data.profileErrors.length) {
+        toast.error(`${data.profileErrors.length} Roblox profile lookups need another attempt.`);
+      }
+      await load();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || 'Could not migrate mailbox identities');
+    } finally {
+      setMigrating(false);
+    }
+  };
+
   const remove = async (grant: Grant) => {
     setSaving(true);
     try {
@@ -169,14 +187,25 @@ export default function MailAccessPanel() {
 
   return (
     <div className='space-y-6'>
-      <div>
-        <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>
-          Shared mailbox access
-        </h3>
-        <p className='mt-1 text-sm text-zinc-500 dark:text-zinc-400'>
-          Select an existing Parkside email address, then add multiple linked staff accounts. Each
-          person retains their own access record.
-        </p>
+      <div className='flex flex-wrap items-start justify-between gap-3'>
+        <div>
+          <h3 className='text-sm font-semibold text-zinc-900 dark:text-white'>
+            Shared mailbox access
+          </h3>
+          <p className='mt-1 text-sm text-zinc-500 dark:text-zinc-400'>
+            Select an existing Parkside email address, then add multiple linked staff accounts. Each
+            person retains their own access record.
+          </p>
+        </div>
+        <button
+          type='button'
+          onClick={() => void migrateIdentities()}
+          disabled={migrating || loading}
+          className='inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/5'
+        >
+          <IconRefresh className={migrating ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+          {migrating ? 'Syncing identities…' : 'Sync Roblox profiles'}
+        </button>
       </div>
 
       <div className='space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-white/10'>
