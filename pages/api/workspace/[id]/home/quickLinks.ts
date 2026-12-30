@@ -37,7 +37,8 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
             signal: AbortSignal.timeout(5000),
           },
         );
-        if (!response.ok) throw new Error(`Roblox experiences API returned HTTP ${response.status}`);
+        if (!response.ok)
+          throw new Error(`Roblox experiences API returned HTTP ${response.status}`);
         const payload = (await response.json()) as ExperiencesResponse;
         const games = Array.isArray(payload.data) ? payload.data : [];
         if (!games.length) return [];
@@ -73,7 +74,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
               console.warn('[QuickLinks] Roblox thumbnails returned', thumbResponse.status);
             }
           } catch (error) {
-            console.warn('[QuickLinks] Thumbnail lookup failed; returning experiences without thumbnails', error);
+            console.warn(
+              '[QuickLinks] Thumbnail lookup failed; returning experiences without thumbnails',
+              error,
+            );
           }
         }
 
@@ -86,7 +90,6 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     );
 
     return res.status(200).json({ success: true, experiences });
-
   } catch (error: any) {
     console.error('[QuickLinks] Failed to load group experiences', {
       groupId: id,
