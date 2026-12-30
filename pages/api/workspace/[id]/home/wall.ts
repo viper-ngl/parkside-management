@@ -29,6 +29,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       orderBy: {
         createdAt: 'desc',
       },
+      take: 50,
     });
   } catch (error) {
     const prismaError = error as { code?: string; message?: string; meta?: unknown };
