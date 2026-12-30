@@ -3,15 +3,12 @@ import type { CacheProvider } from './memory';
 import redis from './redis';
 
 const memory = new MemoryCache();
-
 const provider: CacheProvider = redis ?? memory;
 
 export const providerName = redis ? 'redis' : 'memory';
-const inflightLoads = new Map<string, Promise<unknown>>();
 
 interface SWREntry<T> {
   value: T;
-  createdAt: number;
   staleAt: number;
   expiresAt: number;
 }
@@ -20,8 +17,6 @@ export interface SWROptions {
   freshFor: number;
   staleFor: number;
 }
-
-const revalidating = new Map<string, Promise<void>>();
 
 export async function get<T>(key: string): Promise<T | null> {
   try {
@@ -35,7 +30,7 @@ export async function set(key: string, value: unknown, ttl = 300): Promise<void>
   try {
     await provider.set(key, value, ttl);
   } catch {
-    // cache failures should not break requests
+    // Cache failures must not break requests.
   }
 }
 
@@ -43,7 +38,7 @@ export async function del(key: string): Promise<void> {
   try {
     await provider.del(key);
   } catch {
-    // cache failures should not break requests
+    // Cache failures must not break requests.
   }
 }
 
@@ -79,119 +74,68 @@ export async function clear(): Promise<void> {
   try {
     await provider.clear();
   } catch {
-    // cache failures should not break startup/requests
+    // Cache failures must not break startup or requests.
   }
 }
 
-// SWR / Stale-while-revalidate cache
+/**
+ * Stale-while-revalidate cache.
+ *
+ * Do not retain loader promises in module-level maps. Cloudflare Workers reuse
+ * isolates across requests and promises created in one request context cannot
+ * safely be awaited from another request context. Cache values are shared;
+ * request-scoped work is not.
+ */
 export async function swr<T>(
   key: string,
   loader: () => Promise<T>,
   options: SWROptions,
 ): Promise<T> {
   const now = Date.now();
-
   const cached = await get<SWREntry<T>>(key);
 
-  if (cached) {
-    if (now < cached.staleAt) {
-      return cached.value;
-    }
-
-    if (now < cached.expiresAt) {
-      void revalidate(key, loader, options);
-
-      return cached.value;
-    }
+  if (cached && now < cached.staleAt) {
+    return cached.value;
   }
 
-  return revalidateAndWait(key, loader, options);
+  if (cached && now < cached.expiresAt) {
+    // Refresh in the background without storing a cross-request promise.
+    void refresh(key, loader, options);
+    return cached.value;
+  }
+
+  const value = await loader();
+  await store(key, value, options);
+  return value;
 }
 
-async function revalidate<T>(
+async function store<T>(key: string, value: T, options: SWROptions): Promise<void> {
+  const now = Date.now();
+  const freshFor = Math.max(0, options.freshFor);
+  const staleFor = Math.max(freshFor, options.staleFor);
+
+  await set(
+    key,
+    {
+      value,
+      staleAt: now + freshFor * 1000,
+      expiresAt: now + staleFor * 1000,
+    } satisfies SWREntry<T>,
+    Math.max(1, staleFor),
+  );
+}
+
+async function refresh<T>(
   key: string,
   loader: () => Promise<T>,
   options: SWROptions,
 ): Promise<void> {
-  if (revalidating.has(key)) {
-    return revalidating.get(key);
+  try {
+    const value = await loader();
+    await store(key, value, options);
+  } catch (error) {
+    console.error('[Cache] Background refresh failed for key %s:', key, error);
   }
-
-  const promise = (async () => {
-    try {
-      const value = await loader();
-
-      const now = Date.now();
-
-      const entry: SWREntry<T> = {
-        value,
-        createdAt: now,
-        staleAt: now + options.freshFor * 1000,
-        expiresAt: now + options.staleFor * 1000,
-      };
-
-      await set(key, entry, options.staleFor);
-    } catch (error) {
-      console.error('[Cache] Revalidation failed for key %s:', key, error);
-    } finally {
-      revalidating.delete(key);
-    }
-  })();
-
-  revalidating.set(key, promise);
-
-  return promise;
-}
-
-async function revalidateAndWait<T>(
-  key: string,
-  loader: () => Promise<T>,
-  options: SWROptions,
-): Promise<T> {
-  const existing = revalidating.get(key);
-
-  if (existing) {
-    await existing;
-
-    const cached = await get<SWREntry<T>>(key);
-
-    if (cached && cached.expiresAt > Date.now()) {
-      return cached.value;
-    }
-  }
-
-  const inflight = inflightLoads.get(key) as Promise<T> | undefined;
-
-  if (inflight) {
-    return inflight;
-  }
-
-  const promise = (async (): Promise<T> => {
-    try {
-      const value = await loader();
-      const now = Date.now();
-
-      const entry: SWREntry<T> = {
-        value,
-        createdAt: now,
-        staleAt: now + options.freshFor * 1000,
-        expiresAt: now + options.staleFor * 1000,
-      };
-
-      await set(key, entry, options.staleFor);
-
-      return value;
-    } catch (error) {
-      console.error('[Cache] Initial load failed for key %s:', key, error);
-      throw error;
-    } finally {
-      inflightLoads.delete(key);
-    }
-  })();
-
-  inflightLoads.set(key, promise);
-
-  return promise;
 }
 
 const cache = {
