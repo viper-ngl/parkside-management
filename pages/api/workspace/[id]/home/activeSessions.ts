@@ -62,6 +62,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     orderBy: {
       date: 'asc',
     },
+    take: 50,
   });
 
   const activeSessions = allSessions
