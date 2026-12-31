@@ -15,15 +15,28 @@ interface CacheEntry {
   expires: number;
 }
 
+const MAX_MEMORY_CACHE_ENTRIES = 1000;
+
 export class MemoryCache implements CacheProvider {
   private cache = new Map<string, CacheEntry>();
+
+  private prune(now: number): void {
+    for (const [key, item] of this.cache) {
+      if (now >= item.expires) this.cache.delete(key);
+    }
+
+    // Keep the isolate-local fallback cache bounded under high workspace churn.
+    while (this.cache.size > MAX_MEMORY_CACHE_ENTRIES) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.cache.delete(oldestKey);
+    }
+  }
 
   async get<T>(key: string): Promise<T | null> {
     const item = this.cache.get(key);
 
-    if (!item) {
-      return null;
-    }
+    if (!item) return null;
 
     if (Date.now() >= item.expires) {
       this.cache.delete(key);
@@ -34,10 +47,14 @@ export class MemoryCache implements CacheProvider {
   }
 
   async set(key: string, value: unknown, ttl = 300): Promise<void> {
+    const now = Date.now();
+    this.prune(now);
+    this.cache.delete(key);
     this.cache.set(key, {
       value,
-      expires: Date.now() + ttl * 1000,
+      expires: now + Math.max(1, ttl) * 1000,
     });
+    this.prune(now);
   }
 
   async del(key: string): Promise<void> {
@@ -53,13 +70,12 @@ export class MemoryCache implements CacheProvider {
     const item = this.cache.get(key);
 
     if (!item || now >= item.expires) {
-      this.cache.set(key, { value: 1, expires: now + ttl * 1000 });
+      await this.set(key, 1, ttl);
       return 1;
     }
 
     const value = (typeof item.value === 'number' ? item.value : 0) + 1;
     item.value = value;
-
     return value;
   }
 
