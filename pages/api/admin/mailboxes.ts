@@ -153,14 +153,9 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       if (!/^\d{15,25}$/.test(discordId) || typeof req.body?.suspended !== 'boolean') {
         return res.status(400).json({ success: false, error: 'Invalid request' });
       }
-      const linked = await prisma.discordUser.findUnique({
-        where: { discordUserId: BigInt(discordId) },
-        select: {
-          username: true,
-          avatar: true,
-          user: { select: { userid: true, username: true, picture: true } },
-        },
-      });
+      // The directory already has the identity and avatar data. A suspension
+      // only needs the backend state change; avoid a second Neon profile query
+      // before the authenticated backend request.
       const result = await mailboxBackendRequest<any>(req, `/admin/assign/${discordId}`, 'PATCH', {
         suspended: req.body.suspended,
       });
@@ -168,16 +163,6 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
         success: true,
         mailbox: {
           discordId,
-          userId: linked?.user?.userid.toString() || discordId,
-          username:
-            linked?.username ||
-            String(
-              result.discord_name || linked?.user?.username || result.roblox_username || discordId,
-            ),
-          picture:
-            linked?.user?.picture ||
-            robloxAvatarUrl(linked?.user?.userid?.toString()) ||
-            discordAvatarUrl(discordId, linked?.avatar),
           address: result.email || null,
           suspended: result.suspended === true,
         },
