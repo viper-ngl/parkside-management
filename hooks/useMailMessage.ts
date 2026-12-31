@@ -7,15 +7,16 @@ import {
 } from '@/utils/mailbox/cache';
 import { mailApi } from '@/utils/mailbox/client';
 import type { MailDetail } from '@/utils/mailbox/types';
-import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
+import { useRecoilValue } from 'recoil';
+import { loginState } from '@/state';
 import { toast } from 'react-hot-toast';
 
 export function useMailMessage(id: string | null, email?: string) {
   const [message, setMessage] = useState<MailDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const { data: session } = useSession();
-  const userId = (session?.user as { id?: string } | undefined)?.id || session?.user?.email || '';
+  const login = useRecoilValue(loginState);
+  const userId = login.userId ? String(login.userId) : '';
   const cacheKey = id && email && userId ? mailCacheKeys.message(userId, email, id) : '';
 
   useEffect(() => {
