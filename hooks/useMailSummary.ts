@@ -1,8 +1,13 @@
+import {
+  mailCacheGet,
+  mailCacheKeys,
+  mailCacheSet,
+  type CachedMailSummary,
+} from '@/utils/mailbox/cache';
 import { mailApi } from '@/utils/mailbox/client';
-import { mailCacheGet, mailCacheKeys, mailCacheSet, type CachedMailSummary } from '@/utils/mailbox/cache';
 import type { MailSummaryState } from '@/utils/mailbox/types';
-import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { useCallback, useEffect, useState } from 'react';
 
 const INITIAL_STATE: MailSummaryState = {
   enabled: false,
@@ -46,18 +51,24 @@ export function useMailSummary() {
 
     // Start the network request immediately; IndexedDB hydration must never
     // delay the refresh that keeps the mailbox current.
-    void mailApi.summary().then((fresh) => {
-      if (!active) return;
-      receivedFresh = true;
-      setSummary(fresh);
-      if (cacheKey) void mailCacheSet(cacheKey, fresh);
-    }).catch((error) => {
-      console.error('[MAIL] Failed to load mailbox summary:', error);
-    }).finally(() => {
-      if (active) setLoaded(true);
-    });
+    void mailApi
+      .summary()
+      .then((fresh) => {
+        if (!active) return;
+        receivedFresh = true;
+        setSummary(fresh);
+        if (cacheKey) void mailCacheSet(cacheKey, fresh);
+      })
+      .catch((error) => {
+        console.error('[MAIL] Failed to load mailbox summary:', error);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [cacheKey]);
 
   return { ...summary, loaded, refresh };

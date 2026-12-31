@@ -1,9 +1,14 @@
 import { getApiErrorMessage } from '@/utils/apiErrorMessage';
+import {
+  mailCacheGet,
+  mailCacheKeys,
+  mailCacheSet,
+  type CachedMailDetail,
+} from '@/utils/mailbox/cache';
 import { mailApi } from '@/utils/mailbox/client';
-import { mailCacheGet, mailCacheKeys, mailCacheSet, type CachedMailDetail } from '@/utils/mailbox/cache';
 import type { MailDetail } from '@/utils/mailbox/types';
-import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
 export function useMailMessage(id: string | null, email?: string) {

@@ -1,9 +1,14 @@
 import { getApiErrorMessage } from '@/utils/apiErrorMessage';
+import {
+  mailCacheGet,
+  mailCacheKeys,
+  mailCacheSet,
+  type CachedMailFolder,
+} from '@/utils/mailbox/cache';
 import { mailApi } from '@/utils/mailbox/client';
-import { mailCacheGet, mailCacheKeys, mailCacheSet, type CachedMailFolder } from '@/utils/mailbox/cache';
 import type { MailFolder, MailSummary } from '@/utils/mailbox/types';
-import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
 export function useMailFolder(folder: MailFolder, enabled: boolean, email?: string) {
@@ -45,8 +50,7 @@ export function useMailFolder(folder: MailFolder, enabled: boolean, email?: stri
         setNextCursor(page.nextCursor);
         void mailCacheSet(cacheKey, page);
       } catch (error) {
-        if (active && !hasCachedData)
-          toast.error(getApiErrorMessage(error, 'Failed to load mail'));
+        if (active && !hasCachedData) toast.error(getApiErrorMessage(error, 'Failed to load mail'));
       } finally {
         if (active) setLoading(false);
       }
@@ -78,21 +82,29 @@ export function useMailFolder(folder: MailFolder, enabled: boolean, email?: stri
     }
   }, [folder, nextCursor, loadingMore, email, cacheKey]);
 
-  const patchMessage = useCallback((id: string, patch: Partial<MailSummary>) => {
-    setMessages((current) => {
-      const updated = current.map((message) => (message.id === id ? { ...message, ...patch } : message));
-      if (cacheKey) void mailCacheSet(cacheKey, { messages: updated, nextCursor });
-      return updated;
-    });
-  }, [cacheKey, nextCursor]);
+  const patchMessage = useCallback(
+    (id: string, patch: Partial<MailSummary>) => {
+      setMessages((current) => {
+        const updated = current.map((message) =>
+          message.id === id ? { ...message, ...patch } : message,
+        );
+        if (cacheKey) void mailCacheSet(cacheKey, { messages: updated, nextCursor });
+        return updated;
+      });
+    },
+    [cacheKey, nextCursor],
+  );
 
-  const removeMessage = useCallback((id: string) => {
-    setMessages((current) => {
-      const updated = current.filter((message) => message.id !== id);
-      if (cacheKey) void mailCacheSet(cacheKey, { messages: updated, nextCursor });
-      return updated;
-    });
-  }, [cacheKey, nextCursor]);
+  const removeMessage = useCallback(
+    (id: string) => {
+      setMessages((current) => {
+        const updated = current.filter((message) => message.id !== id);
+        if (cacheKey) void mailCacheSet(cacheKey, { messages: updated, nextCursor });
+        return updated;
+      });
+    },
+    [cacheKey, nextCursor],
+  );
 
   return {
     messages,
