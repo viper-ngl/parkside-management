@@ -1,3 +1,4 @@
+import { loginState } from '@/state';
 import {
   mailCacheGet,
   mailCacheKeys,
@@ -8,7 +9,6 @@ import { mailApi } from '@/utils/mailbox/client';
 import type { MailSummaryState } from '@/utils/mailbox/types';
 import { useCallback, useEffect, useState } from 'react';
 import { useRecoilValue } from 'recoil';
-import { loginState } from '@/state';
 
 const INITIAL_STATE: MailSummaryState = {
   enabled: false,

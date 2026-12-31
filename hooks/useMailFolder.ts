@@ -1,3 +1,4 @@
+import { loginState } from '@/state';
 import { getApiErrorMessage } from '@/utils/apiErrorMessage';
 import {
   mailCacheGet,
@@ -8,9 +9,8 @@ import {
 import { mailApi } from '@/utils/mailbox/client';
 import type { MailFolder, MailSummary } from '@/utils/mailbox/types';
 import { useCallback, useEffect, useState } from 'react';
-import { useRecoilValue } from 'recoil';
-import { loginState } from '@/state';
 import { toast } from 'react-hot-toast';
+import { useRecoilValue } from 'recoil';
 
 export function useMailFolder(folder: MailFolder, enabled: boolean, email?: string) {
   const [messages, setMessages] = useState<MailSummary[]>([]);

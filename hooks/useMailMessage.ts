@@ -1,3 +1,4 @@
+import { loginState } from '@/state';
 import { getApiErrorMessage } from '@/utils/apiErrorMessage';
 import {
   mailCacheGet,
@@ -8,9 +9,8 @@ import {
 import { mailApi } from '@/utils/mailbox/client';
 import type { MailDetail } from '@/utils/mailbox/types';
 import { useEffect, useState } from 'react';
-import { useRecoilValue } from 'recoil';
-import { loginState } from '@/state';
 import { toast } from 'react-hot-toast';
+import { useRecoilValue } from 'recoil';
 
 export function useMailMessage(id: string | null, email?: string) {
   const [message, setMessage] = useState<MailDetail | null>(null);
