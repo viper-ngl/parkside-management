@@ -427,6 +427,15 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
     },
   ];
 
+  const navGroupFor = (name: string) => {
+    if (['Home', 'Wall', 'Activity', 'Quotas'].includes(name)) return 'Workspace';
+    if (['Staff', 'My Profile'].includes(name)) return 'People';
+    if (['Notices', 'Sessions', 'Applications', 'Alliances', 'Recommendations'].includes(name))
+      return 'Operations';
+    if (['Docs', 'Mail'].includes(name)) return 'Resources';
+    return 'Administration';
+  };
+
   const visiblePages = pages.filter((p) => p.accessible === undefined || p.accessible);
   const bottomBarPages = visiblePages.slice(0, 4);
   const morePages = visiblePages.slice(4);
@@ -689,14 +698,21 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
             </div>
 
             <nav className='flex-1 mt-5 space-y-0.5 min-h-0 overflow-y-auto overflow-x-hidden'>
-              {visiblePages.map((page) => {
+              {visiblePages.map((page, index) => {
                 const isActive =
                   router.asPath === page.href.replace('[id]', workspace.groupId.toString());
                 const IconComponent = isActive ? page.filledIcon || page.icon : page.icon;
                 const badge = navBadgeCount(page.name);
+                const group = navGroupFor(page.name);
+                const previousGroup = index > 0 ? navGroupFor(visiblePages[index - 1].name) : null;
                 return (
+                  <div key={page.name}>
+                    {!isCollapsed && group !== previousGroup && (
+                      <p className={clsx('px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-600', index > 0 && 'pt-4')}>
+                        {group}
+                      </p>
+                    )}
                   <button
-                    key={page.name}
                     type='button'
                     onClick={() => gotopage(page.href)}
                     className={clsx(
@@ -726,6 +742,7 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                       </span>
                     )}
                   </button>
+                  </div>
                 );
               })}
             </nav>
