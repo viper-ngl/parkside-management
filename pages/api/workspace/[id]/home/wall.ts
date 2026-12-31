@@ -1,5 +1,5 @@
-import prisma, { wallPost } from '@/utils/database';
 import cache from '@/utils/cache';
+import prisma, { wallPost } from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -16,17 +16,24 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     return res.status(400).json({ success: false, error: 'Invalid workspace id' });
 
   try {
-    const data = await cache.swr<Data>(`workspace:${workspaceGroupId}:home:wall`, async () => {
-      const posts = await prisma.wallPost.findMany({
-        where: { workspaceGroupId },
-        include: { author: { select: { username: true, picture: true } } },
-        orderBy: { createdAt: 'desc' },
-        take: 30,
-      });
+    const data = await cache.swr<Data>(
+      `workspace:${workspaceGroupId}:home:wall`,
+      async () => {
+        const posts = await prisma.wallPost.findMany({
+          where: { workspaceGroupId },
+          include: { author: { select: { username: true, picture: true } } },
+          orderBy: { createdAt: 'desc' },
+          take: 30,
+        });
 
-      return JSON.parse(JSON.stringify({ success: true, posts }, (_key, value) =>
-        typeof value === 'bigint' ? value.toString() : value)) as Data;
-    }, { freshFor: 10, staleFor: 60 });
+        return JSON.parse(
+          JSON.stringify({ success: true, posts }, (_key, value) =>
+            typeof value === 'bigint' ? value.toString() : value,
+          ),
+        ) as Data;
+      },
+      { freshFor: 10, staleFor: 60 },
+    );
 
     return res.status(200).json(data);
   } catch (error) {

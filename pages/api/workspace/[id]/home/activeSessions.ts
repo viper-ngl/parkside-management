@@ -1,5 +1,5 @@
-import prisma, { Session } from '@/utils/database';
 import cache from '@/utils/cache';
+import prisma, { Session } from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -35,49 +35,62 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     todayEnd.setHours(23, 59, 59, 999);
   }
 
-  if (!Number.isFinite(todayStart.getTime()) || !Number.isFinite(todayEnd.getTime()) || todayStart >= todayEnd)
+  if (
+    !Number.isFinite(todayStart.getTime()) ||
+    !Number.isFinite(todayEnd.getTime()) ||
+    todayStart >= todayEnd
+  )
     return res.status(400).json({ success: false, error: 'Invalid session date range' });
 
   try {
     const key = `workspace:${workspaceId}:home:active-sessions:${todayStart.getTime()}:${todayEnd.getTime()}`;
-    const data = await cache.swr<Data>(key, async () => {
-      const allSessions = await prisma.session.findMany({
-        where: {
-          sessionType: { workspaceGroupId: workspaceId },
-          date: { gte: todayStart, lte: todayEnd },
-        },
-        include: {
-          owner: { select: { username: true, picture: true, userid: true } },
-          sessionType: { select: { name: true, statues: true } },
-        },
-        orderBy: { date: 'asc' },
-        take: 50,
-      });
-
-      const activeSessions = allSessions
-        .filter((session) => {
-          const startTime = new Date(session.date);
-          const endTime = new Date(startTime.getTime() + session.duration * 60000);
-          return now >= startTime && now <= endTime;
-        })
-        .map((session) => ({ ...session, isLive: true }));
-
-      let nextSession = null;
-      if (activeSessions.length === 0) {
-        nextSession = allSessions.find((session) => {
-          const startTime = new Date(session.date);
-          const endTime = new Date(startTime.getTime() + session.duration * 60000);
-          return startTime > now || (now >= startTime && now <= endTime);
+    const data = await cache.swr<Data>(
+      key,
+      async () => {
+        const allSessions = await prisma.session.findMany({
+          where: {
+            sessionType: { workspaceGroupId: workspaceId },
+            date: { gte: todayStart, lte: todayEnd },
+          },
+          include: {
+            owner: { select: { username: true, picture: true, userid: true } },
+            sessionType: { select: { name: true, statues: true } },
+          },
+          orderBy: { date: 'asc' },
+          take: 50,
         });
-        if (nextSession) nextSession = { ...nextSession, isLive: false };
-      }
 
-      return JSON.parse(JSON.stringify({
-        success: true,
-        sessions: activeSessions,
-        nextSession: nextSession ?? undefined,
-      }, (_key, value) => typeof value === 'bigint' ? value.toString() : value)) as Data;
-    }, { freshFor: 10, staleFor: 45 });
+        const activeSessions = allSessions
+          .filter((session) => {
+            const startTime = new Date(session.date);
+            const endTime = new Date(startTime.getTime() + session.duration * 60000);
+            return now >= startTime && now <= endTime;
+          })
+          .map((session) => ({ ...session, isLive: true }));
+
+        let nextSession = null;
+        if (activeSessions.length === 0) {
+          nextSession = allSessions.find((session) => {
+            const startTime = new Date(session.date);
+            const endTime = new Date(startTime.getTime() + session.duration * 60000);
+            return startTime > now || (now >= startTime && now <= endTime);
+          });
+          if (nextSession) nextSession = { ...nextSession, isLive: false };
+        }
+
+        return JSON.parse(
+          JSON.stringify(
+            {
+              success: true,
+              sessions: activeSessions,
+              nextSession: nextSession ?? undefined,
+            },
+            (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
+          ),
+        ) as Data;
+      },
+      { freshFor: 10, staleFor: 45 },
+    );
 
     return res.status(200).json(data);
   } catch (error) {

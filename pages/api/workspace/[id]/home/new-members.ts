@@ -1,6 +1,6 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
-import prisma from '@/utils/database';
 import cache from '@/utils/cache';
+import prisma from '@/utils/database';
 import type { NextApiResponse } from 'next';
 
 type RecentMember = {
@@ -53,14 +53,16 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
       `workspace:${workspaceGroupId}:home:new-members:${windowDays}`,
       async () => {
         const cutoff = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
-        const recent = await prisma.$queryRaw<Array<{
-          userid: bigint;
-          username: string | null;
-          picture: string | null;
-          joinDate: Date | null;
-          introNote: string | null;
-          introSong: string | null;
-        }>>`
+        const recent = await prisma.$queryRaw<
+          Array<{
+            userid: bigint;
+            username: string | null;
+            picture: string | null;
+            joinDate: Date | null;
+            introNote: string | null;
+            introSong: string | null;
+          }>
+        >`
           SELECT u.userid, u.username, u.picture, wm."joinDate", wm."introNote", wm."introSong"
           FROM "workspaceMember" wm
           JOIN "user" u ON u.userid = wm."userId"
@@ -84,7 +86,12 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
 
     return res.status(200).json({ success: true, members });
   } catch (error) {
-    const prismaError = error as { code?: string; message?: string; meta?: unknown; stack?: string };
+    const prismaError = error as {
+      code?: string;
+      message?: string;
+      meta?: unknown;
+      stack?: string;
+    };
     console.error('[Workspace New Members] Query failed:', {
       workspaceGroupId,
       code: prismaError?.code ?? null,
@@ -99,6 +106,8 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
       });
     }
 
-    return res.status(500).json({ success: false, error: 'Unable to load recent workspace members.' });
+    return res
+      .status(500)
+      .json({ success: false, error: 'Unable to load recent workspace members.' });
   }
 });
