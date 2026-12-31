@@ -43,25 +43,43 @@ export default function MailAccessPanel() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const [access, assigned] = await Promise.all([
-        axios.get('/api/admin/mail-access'),
-        axios.get('/api/admin/mailboxes', { params: { available: 1 } }),
-      ]);
-      setGrants(Array.isArray(access.data.grants) ? access.data.grants : []);
+    const [accessResult, mailboxResult] = await Promise.allSettled([
+      axios.get('/api/admin/mail-access'),
+      axios.get('/api/admin/mailboxes', { params: { available: 1 } }),
+    ]);
+
+    // These datasets are independent. Keep whichever request succeeds instead of
+    // discarding both when one backend endpoint is temporarily unavailable.
+    const failures: string[] = [];
+    if (accessResult.status === 'fulfilled') {
+      setGrants(Array.isArray(accessResult.value.data.grants) ? accessResult.value.data.grants : []);
+    } else {
+      console.error('Failed to load shared mailbox access:', accessResult.reason);
+      failures.push('shared mailbox access');
+    }
+
+    if (mailboxResult.status === 'fulfilled') {
       const addresses = [
         ...new Set(
-          (assigned.data.mailboxes || []).map((item: Mailbox) => item.address).filter(Boolean),
+          (mailboxResult.value.data.mailboxes || [])
+            .map((item: Mailbox) => item.address)
+            .filter(Boolean),
         ),
       ] as string[];
       setMailboxes(addresses);
       setEmail((current) => current || addresses[0] || '');
-      setPrimaryEmail((current) => current || addresses.find((address) => !current) || '');
-    } catch (error: any) {
-      toast.error(error?.response?.data?.error || 'Could not load mailbox access');
-    } finally {
-      setLoading(false);
+      setPrimaryEmail((current) => current || addresses[0] || '');
+    } else {
+      console.error('Failed to load available mailboxes:', mailboxResult.reason);
+      failures.push('available mailbox list');
     }
+
+    if (failures.length) {
+      toast.error(
+        `Could not load ${failures.join(' and ')}. Other mailbox data remains available.`,
+      );
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
