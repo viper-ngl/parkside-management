@@ -13,6 +13,26 @@ const workspace: LayoutProps = ({ children }) => {
   const [workspace, setWorkspace] = useRecoilState(workspacestate);
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      setIsCollapsed(window.localStorage.getItem('parkside-sidebar-collapsed') === 'true');
+    } catch {
+      // Keep the default expanded sidebar when storage is unavailable.
+    } finally {
+      setSidebarPreferenceLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarPreferenceLoaded) return;
+    try {
+      window.localStorage.setItem('parkside-sidebar-collapsed', String(isCollapsed));
+    } catch {
+      // Sidebar state remains usable for this session without storage.
+    }
+  }, [isCollapsed, sidebarPreferenceLoaded]);
   const [workspaceLoading, setWorkspaceLoading] = useState(true);
   const requestIdRef = useRef(0);
 
