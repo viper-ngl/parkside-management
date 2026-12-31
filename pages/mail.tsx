@@ -136,15 +136,7 @@ const Mail: NextPage = () => {
         <title>Mail · Orbit</title>
       </Head>
 
-      <div className='relative min-h-screen overflow-hidden bg-[#f4f4f5] dark:bg-[#09090b]'>
-        <div
-          aria-hidden
-          className='pointer-events-none absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-[100px] dark:bg-primary/20'
-        />
-        <div
-          aria-hidden
-          className='pointer-events-none absolute right-[-8rem] top-24 h-[22rem] w-[22rem] rounded-full bg-primary/10 blur-[110px] dark:bg-white/[0.03]'
-        />
+      <div className='min-h-screen overflow-hidden bg-white dark:bg-zinc-950'>
         <Topbar />
 
         {suspended ? (
@@ -156,49 +148,30 @@ const Mail: NextPage = () => {
             />
           </div>
         ) : !summary.loaded ? (
-          <main className='relative mx-auto flex h-[calc(100dvh-4rem)] max-w-[92rem] items-center justify-center px-4 py-4'>
+          <main className='flex h-[calc(100dvh-4rem)] items-center justify-center px-4 py-4'>
             <div className='h-9 w-9 animate-pulse rounded-full bg-primary/25' />
           </main>
         ) : live ? (
-          <main className='relative mx-auto flex h-[calc(100dvh-4rem)] min-h-[36rem] max-w-[92rem] flex-col px-3 pb-3 pt-2 sm:px-5 sm:pb-5 lg:px-8'>
-            <div className='mb-2 flex items-center justify-between gap-3 px-1'>
-              <div className='text-xs font-medium text-zinc-500'>Mailbox</div>
-              {summary.mailboxes.length > 1 ? (
-                <select
-                  value={mailbox}
-                  onChange={(event) => {
-                    setSelectedMailbox(event.target.value);
-                    setSelectedId(null);
-                  }}
-                  className='max-w-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 outline-none dark:border-white/10 dark:bg-zinc-900 dark:text-white'
-                >
-                  {summary.mailboxes.map((item) => (
-                    <option
-                      key={item}
-                      value={item}
-                    >
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className='text-sm font-medium text-zinc-700 dark:text-zinc-300'>
-                  {address}
-                </span>
-              )}
-            </div>
-            <div className='flex min-h-0 flex-1 overflow-hidden rounded-[1.75rem] bg-white/70 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:bg-zinc-900/40 dark:shadow-[0_30px_90px_-50px_rgba(0,0,0,0.9)]'>
+          <main className='flex h-[calc(100dvh-4rem)] min-h-[34rem] w-full overflow-hidden border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950'>
               <MailSidebar
                 folder={folder}
                 unread={unread}
                 address={address}
+                mailboxes={summary.mailboxes}
+                selectedMailbox={mailbox}
+                primaryAddress={summary.address || ''}
+                onMailboxChange={(next) => {
+                  setSelectedMailbox(next);
+                  setSelectedId(null);
+                  setQuery('');
+                }}
                 onFolderChange={changeFolder}
                 onCompose={() => setDraft(EMPTY_DRAFT)}
               />
 
               <section
                 className={clsx(
-                  'flex min-h-0 w-full flex-col bg-zinc-50/70 lg:w-[23rem] lg:shrink-0 dark:bg-white/[0.025]',
+                  'flex min-h-0 w-full flex-col border-r border-zinc-200 bg-white lg:w-[25rem] lg:shrink-0 dark:border-white/10 dark:bg-zinc-950',
                   selectedId ? 'hidden lg:flex' : 'flex',
                 )}
               >
@@ -231,7 +204,7 @@ const Mail: NextPage = () => {
 
               <section
                 className={clsx(
-                  'min-w-0 flex-1 bg-white/55 dark:bg-transparent',
+                  'min-w-0 flex-1 bg-white dark:bg-zinc-950',
                   selectedId ? 'flex' : 'hidden lg:flex',
                 )}
               >
@@ -249,7 +222,6 @@ const Mail: NextPage = () => {
                   onReplySent={() => folder === 'sent' && list.reload()}
                 />
               </section>
-            </div>
           </main>
         ) : (
           <div className='relative px-4 py-16'>
