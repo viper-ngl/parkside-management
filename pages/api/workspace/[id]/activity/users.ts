@@ -178,11 +178,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           const userId = Number(notice.userId);
           if (activeUserIds.has(userId)) continue;
           const key =
-            userId +
-            ':' +
-            notice.startTime.getTime() +
-            ':' +
-            (notice.endTime?.getTime() ?? 0);
+            userId + ':' + notice.startTime.getTime() + ':' + (notice.endTime?.getTime() ?? 0);
           const user = usersById.get(notice.userId);
           inactiveUsersByKey.set(key, {
             userId,
