@@ -18,6 +18,7 @@ on:
       - 'pages/mail/**'
       - 'components/mail/**'
       - 'hooks/useMail*.ts'
+      - 'pages/api/@me.ts'
       - 'pages/api/auth/**'
       - 'pages/login.tsx'
       - 'components/auth/**'
