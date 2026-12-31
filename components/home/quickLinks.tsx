@@ -57,6 +57,8 @@ export default function QuickLinks() {
               className='group relative aspect-[16/10] overflow-hidden rounded-md border border-zinc-200 bg-zinc-100 text-left dark:border-zinc-700 dark:bg-zinc-800'
             >
               <img
+                loading='lazy'
+                decoding='async'
                 src={post.thumbnailUrl || '/favicon-32x32.png'}
                 alt=''
                 className='h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]'
