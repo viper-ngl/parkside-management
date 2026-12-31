@@ -3,7 +3,7 @@ import {
   ALLIANCE_STRIKES_DEFAULT_MAX,
   normalizeAllianceMaxStrikes,
 } from '@/utils/allianceStrikesConfig';
-import { getConfig } from '@/utils/configEngine';
+import { getConfigs } from '@/utils/configEngine';
 import prisma, { role } from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
@@ -130,37 +130,39 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
 
   const groupName = workspace.groupName || 'Unknown Group';
   const groupLogo = workspace.groupLogo || '';
-  const [
-    themeconfig,
-    darkThemeConfig,
-    guidesConfig,
-    leaderboardConfig,
-    sessionsConfig,
-    alliesConfig,
-    noticesConfig,
-    resignationsConfig,
-    policiesConfig,
-    homeConfig,
-    allianceStrikesConfig,
-    departmentLeadsConfig,
-    recommendationsConfig,
-    applicationsConfig,
-  ] = await Promise.all([
-    getConfig('theme', workspace.groupId),
-    getConfig('darkTheme', workspace.groupId),
-    getConfig('guides', workspace.groupId),
-    getConfig('leaderboard', workspace.groupId),
-    getConfig('sessions', workspace.groupId),
-    getConfig('allies', workspace.groupId),
-    getConfig('notices', workspace.groupId),
-    getConfig('resignations', workspace.groupId),
-    getConfig('policies', workspace.groupId),
-    getConfig('home', workspace.groupId),
-    getConfig('alliance_strikes', workspace.groupId),
-    getConfig('department_leads', workspace.groupId),
-    getConfig('recommendations', workspace.groupId),
-    getConfig('applications', workspace.groupId),
-  ]);
+  const configs = await getConfigs(
+    [
+      'theme',
+      'darkTheme',
+      'guides',
+      'leaderboard',
+      'sessions',
+      'allies',
+      'notices',
+      'resignations',
+      'policies',
+      'home',
+      'alliance_strikes',
+      'department_leads',
+      'recommendations',
+      'applications',
+    ],
+    workspace.groupId,
+  );
+  const themeconfig = configs.theme;
+  const darkThemeConfig = configs.darkTheme;
+  const guidesConfig = configs.guides;
+  const leaderboardConfig = configs.leaderboard;
+  const sessionsConfig = configs.sessions;
+  const alliesConfig = configs.allies;
+  const noticesConfig = configs.notices;
+  const resignationsConfig = configs.resignations;
+  const policiesConfig = configs.policies;
+  const homeConfig = configs.home;
+  const allianceStrikesConfig = configs.alliance_strikes;
+  const departmentLeadsConfig = configs.department_leads;
+  const recommendationsConfig = configs.recommendations;
+  const applicationsConfig = configs.applications;
   const sessionTypes = ['shift', 'training', 'event', 'other'];
   const sessionPermissions: Record<string, string> = {};
 
