@@ -1,6 +1,16 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import prisma from '@/utils/database';
+import cache from '@/utils/cache';
 import type { NextApiResponse } from 'next';
+
+type RecentMember = {
+  userid: string;
+  username: string;
+  picture: string | null;
+  joinDate: string | null;
+  introNote: string | null;
+  introSong: string | null;
+};
 
 export default withAuth(async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -27,10 +37,7 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   try {
     const userId = BigInt(req.auth.userId);
     const userRoles = await prisma.role.findMany({
-      where: {
-        workspaceGroupId,
-        members: { some: { userid: userId } },
-      },
+      where: { workspaceGroupId, members: { some: { userid: userId } } },
       select: { id: true },
     });
 
@@ -42,49 +49,47 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
       });
     }
 
-    const cutoff = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
-    const recent = await prisma.$queryRaw<
-      Array<{
-        userid: bigint;
-        username: string | null;
-        picture: string | null;
-        joinDate: Date | null;
-        introNote: string | null;
-        introSong: string | null;
-      }>
-    >`
-        SELECT u.userid, u.username, u.picture, wm."joinDate", wm."introNote", wm."introSong"
-        FROM "workspaceMember" wm
-        JOIN "user" u ON u.userid = wm."userId"
-        WHERE wm."workspaceGroupId" = ${workspaceGroupId}
-          AND wm."joinDate" >= ${cutoff}
-        ORDER BY wm."joinDate" DESC
-      `;
+    const members = await cache.swr<RecentMember[]>(
+      `workspace:${workspaceGroupId}:home:new-members:${windowDays}`,
+      async () => {
+        const cutoff = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+        const recent = await prisma.$queryRaw<Array<{
+          userid: bigint;
+          username: string | null;
+          picture: string | null;
+          joinDate: Date | null;
+          introNote: string | null;
+          introSong: string | null;
+        }>>`
+          SELECT u.userid, u.username, u.picture, wm."joinDate", wm."introNote", wm."introSong"
+          FROM "workspaceMember" wm
+          JOIN "user" u ON u.userid = wm."userId"
+          WHERE wm."workspaceGroupId" = ${workspaceGroupId}
+            AND wm."joinDate" >= ${cutoff}
+          ORDER BY wm."joinDate" DESC
+          LIMIT 50
+        `;
 
-    return res.status(200).json({
-      success: true,
-      members: recent.map((member) => ({
-        userid: member.userid.toString(),
-        username: member.username || member.userid.toString(),
-        picture: member.picture,
-        joinDate: member.joinDate,
-        introNote: member.introNote ?? null,
-        introSong: member.introSong ?? null,
-      })),
-    });
+        return recent.map((member) => ({
+          userid: member.userid.toString(),
+          username: member.username || member.userid.toString(),
+          picture: member.picture,
+          joinDate: member.joinDate?.toISOString() ?? null,
+          introNote: member.introNote ?? null,
+          introSong: member.introSong ?? null,
+        }));
+      },
+      { freshFor: 15, staleFor: 60 },
+    );
+
+    return res.status(200).json({ success: true, members });
   } catch (error) {
-    const prismaError = error as {
-      code?: string;
-      message?: string;
-      meta?: unknown;
-      stack?: string;
-    };
+    const prismaError = error as { code?: string; message?: string; meta?: unknown; stack?: string };
     console.error('[Workspace New Members] Query failed:', {
       workspaceGroupId,
       code: prismaError?.code ?? null,
       message: prismaError?.message ?? String(error),
       meta: prismaError?.meta ?? null,
-      stack: prismaError?.stack ?? null,
     });
 
     if (prismaError?.code === 'P2021' || prismaError?.code === 'P2022') {
@@ -94,9 +99,6 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
       });
     }
 
-    return res.status(500).json({
-      success: false,
-      error: 'Unable to load recent workspace members.',
-    });
+    return res.status(500).json({ success: false, error: 'Unable to load recent workspace members.' });
   }
 });
