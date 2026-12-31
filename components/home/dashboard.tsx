@@ -1,5 +1,6 @@
 import Birthdays from '@/components/birthdays';
 import Docs from '@/components/home/docs';
+import LazyHomeWidget from '@/components/home/lazyWidget';
 import FeaturedExperiences from '@/components/home/featuredExperiences';
 import Notices from '@/components/home/notices';
 import RandomMusic from '@/components/home/randommusic';
@@ -51,7 +52,9 @@ function WidgetPanel({
       linkLabel={meta.linkLabel}
       className={tall ? 'min-h-[16rem] sm:min-h-[20rem] lg:min-h-[24rem]' : undefined}
     >
-      <Widget />
+      <LazyHomeWidget minHeight={120}>
+        <Widget />
+      </LazyHomeWidget>
     </HomePanel>
   );
 }
@@ -80,14 +83,18 @@ function WeekSection({
               <p className='mb-2.5 text-xs font-medium text-zinc-400 dark:text-zinc-500'>
                 Birthdays
               </p>
-              <Birthdays layout='strip' />
+              <LazyHomeWidget minHeight={72}>
+                <Birthdays layout='strip' />
+              </LazyHomeWidget>
             </div>
           ) : (
             <div key='new_members'>
               <p className='mb-2.5 text-xs font-medium text-zinc-400 dark:text-zinc-500'>
                 New to the team
               </p>
-              <NewToTeam embedded />
+              <LazyHomeWidget minHeight={88}>
+                <NewToTeam embedded />
+              </LazyHomeWidget>
             </div>
           ),
         )}
