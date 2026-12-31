@@ -31,10 +31,6 @@ const Home: pageWithLayout = () => {
   const text = useMemo(() => randomText(login.displayname), [login.displayname]);
   const [ready, setReady] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [workspaceMembership, setWorkspaceMembership] = useState<{
-    isAdmin: boolean | null;
-  } | null>(null);
-
   const orderedWidgets = useMemo(
     () => normalizeHomeWidgetOrder(workspace.settings.widgets ?? []),
     [workspace.settings.widgets],
@@ -58,22 +54,29 @@ const Home: pageWithLayout = () => {
   }, [workspace, isWorkspaceReady]);
 
   useEffect(() => {
-    if (isWorkspaceReady && login?.userId) {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      fetch(`/api/workspace/${workspace.groupId}/timezone`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ timezone: tz }),
-      }).catch(() => {});
-    }
-  }, [workspace?.groupId, workspace.groupName, login?.userId, isWorkspaceReady]);
-
-  useEffect(() => {
     if (!isWorkspaceReady || !login?.userId) return;
-    fetch(`/api/workspace/${workspace.groupId}/member`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.success) setWorkspaceMembership(data.member);
+
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const cacheKey = `parkside:timezone:${login.userId}:${workspace.groupId}`;
+
+    try {
+      if (window.localStorage.getItem(cacheKey) === timezone) return;
+    } catch {
+      // Continue with the server update when browser storage is unavailable.
+    }
+
+    fetch(`/api/workspace/${workspace.groupId}/timezone`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timezone }),
+    })
+      .then((response) => {
+        if (!response.ok) return;
+        try {
+          window.localStorage.setItem(cacheKey, timezone);
+        } catch {
+          // A failed local cache write must not affect the dashboard.
+        }
       })
       .catch(() => {});
   }, [workspace?.groupId, workspace.groupName, login?.userId, isWorkspaceReady]);
