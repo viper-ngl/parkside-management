@@ -65,9 +65,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   }
 
   try {
-    const summaryMode = Array.isArray(req.query.summary)
-      ? req.query.summary[0]
-      : req.query.summary;
+    const summaryMode = Array.isArray(req.query.summary) ? req.query.summary[0] : req.query.summary;
 
     if (summaryMode === 'notices') {
       const inactiveUsers = await cache.swr<InactiveUser[]>(
