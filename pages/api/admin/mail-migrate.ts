@@ -1,7 +1,6 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import { mailboxBackendRequest, mailboxErrorStatus } from '@/utils/mailbox/backend';
-import { syncGroupMembers } from '@/utils/permissionsManager';
 import type { NextApiResponse } from 'next';
 
 export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) => {
@@ -14,7 +13,6 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
   }
 
   try {
-    const systemSync = await syncGroupMembers(993201720);
     const result = await mailboxBackendRequest<{
       success: boolean;
       scanned: number;
@@ -24,8 +22,8 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       updatedAssignments: number;
       updatedShared: number;
       profileErrors?: Array<{ roblox_id: string; error: string }>;
-    }>(req, '/admin/migrate-identities', 'POST', { forceRefresh: true });
-    return res.status(200).json({ ...result, systemSync });
+    }>(req, '/admin/migrate-identities', 'POST', { forceRefresh: false });
+    return res.status(200).json(result);
   } catch (error) {
     return res.status(mailboxErrorStatus(error)).json({
       success: false,
