@@ -30,8 +30,6 @@ const Login: NextPage = () => {
   useRedirectIfSignedIn();
   useLoginErrorToast();
 
-  if (!appearance.loaded || roblox.loading || oauthLoading) return null;
-
   const providers = {
     roblox: roblox.isAvailable,
     discord: discord.available,
