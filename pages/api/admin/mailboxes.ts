@@ -88,7 +88,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             profile?.username ||
             item.discord_name ||
             profile?.user?.username ||
-            discordId ||
+            (discordId ? `Discord user ${discordId}` : null) ||
             String(item.roblox_id || 'Unknown staff member'),
           picture:
             item.roblox_avatar ||
