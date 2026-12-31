@@ -20,11 +20,10 @@ function discordAvatarUrl(discordId: string, avatar: string | null | undefined):
 }
 
 async function requireOwner(req: AuthenticatedRequest, res: NextApiResponse) {
-  const user = await prisma.user.findUnique({
-    where: { userid: req.auth.userId },
-    select: { isOwner: true },
-  });
-  if (!user?.isOwner) {
+  // getSessionByToken already loads the owner flag with the session user.
+  // Reuse that authenticated identity instead of opening another DB client
+  // for every mailbox administration request.
+  if (!req.auth.session?.user?.isOwner) {
     res.status(403).json({ success: false, error: 'Unauthorized' });
     return false;
   }
