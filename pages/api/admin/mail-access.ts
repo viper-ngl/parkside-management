@@ -132,13 +132,22 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             discordId,
             email: entry.email,
             username:
-              profile?.user?.username || profile?.username || member.discord_name || discordId,
-            robloxId: profile?.user?.userid?.toString() || null,
-            rankId: profile?.user?.ranks?.[0]?.rankId?.toString() || null,
-            groupRole: member.group_role || null,
+              profile?.user?.username ||
+              member.roblox_username ||
+              member.display_name ||
+              profile?.username ||
+              member.discord_name ||
+              discordId,
+            robloxId: member.roblox_id || profile?.user?.userid?.toString() || null,
+            rankId:
+              (member.group_rank && String(member.group_rank)) ||
+              profile?.user?.ranks?.[0]?.rankId?.toString() ||
+              null,
+            groupRole: member.group_rank_name || member.group_role || null,
             avatarUrl:
+              member.roblox_avatar ||
               profile?.user?.picture ||
-              robloxAvatarUrl(profile?.user?.userid?.toString()) ||
+              robloxAvatarUrl(member.roblox_id || profile?.user?.userid?.toString()) ||
               (/^\d{15,20}$/.test(discordId) ? discordAvatarUrl(discordId, profile?.avatar) : null),
           };
         }),
