@@ -1,30 +1,7 @@
-import type { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 
 type PrismaLike = PrismaClient & Record<string, any>;
-
-type PrismaModules = {
-  PrismaClient: typeof import('@prisma/client').PrismaClient;
-  PrismaPg: typeof import('@prisma/adapter-pg').PrismaPg;
-};
-
-// Import constructors once, but never share a PrismaClient or its pg Pool
-// between Cloudflare Worker requests. Worker isolates can be reused across
-// requests, while their async execution contexts cannot.
-let prismaModulesPromise: Promise<PrismaModules> | undefined;
-
-async function loadPrismaModules(): Promise<PrismaModules> {
-  prismaModulesPromise ??= Promise.all([import('@prisma/client'), import('@prisma/adapter-pg')])
-    .then(([clientModule, adapterModule]) => ({
-      PrismaClient: clientModule.PrismaClient,
-      PrismaPg: adapterModule.PrismaPg,
-    }))
-    .catch((error) => {
-      prismaModulesPromise = undefined;
-      throw error;
-    });
-
-  return prismaModulesPromise;
-}
 
 /**
  * Run one Prisma operation with a client owned by that operation.
@@ -44,7 +21,8 @@ async function withPrismaClient<T>(operation: (client: PrismaClient) => Promise<
     throw new Error('DATABASE_URL is not configured for the management database.');
   }
 
-  const { PrismaClient, PrismaPg } = await loadPrismaModules();
+  // Static imports avoid a module-scoped pending import promise crossing
+  // Cloudflare Worker request contexts when isolates are reused.
   const adapter = new PrismaPg({
     connectionString,
     maxUses: 1,
