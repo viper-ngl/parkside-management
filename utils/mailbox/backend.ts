@@ -17,7 +17,7 @@ export async function mailboxBackendRequest<T>(
   const robloxId = identity?.userid?.toString();
   const ownerAdminRequest = identity?.isOwner === true && path.startsWith('/admin/');
   // Owner administration does not require a workspace-rank lookup. Avoid an
-  // unnecessary Neon query on every mailbox admin action, especially PATCH. 
+  // unnecessary Neon query on every mailbox admin action, especially PATCH.
   let groupRank = 0;
   if (!ownerAdminRequest) {
     const configuredGroupId = Number.parseInt(process.env.PARKSIDE_GROUP_ID || '993201720', 10);
