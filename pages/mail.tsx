@@ -153,75 +153,75 @@ const Mail: NextPage = () => {
           </main>
         ) : live ? (
           <main className='flex h-[calc(100dvh-4rem)] min-h-[34rem] w-full overflow-hidden border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950'>
-              <MailSidebar
+            <MailSidebar
+              folder={folder}
+              unread={unread}
+              address={address}
+              mailboxes={summary.mailboxes}
+              selectedMailbox={mailbox}
+              primaryAddress={summary.address || ''}
+              onMailboxChange={(next) => {
+                setSelectedMailbox(next);
+                setSelectedId(null);
+                setQuery('');
+              }}
+              onFolderChange={changeFolder}
+              onCompose={() => setDraft(EMPTY_DRAFT)}
+            />
+
+            <section
+              className={clsx(
+                'flex min-h-0 w-full flex-col border-r border-zinc-200 bg-white lg:w-[25rem] lg:shrink-0 dark:border-white/10 dark:bg-zinc-950',
+                selectedId ? 'hidden lg:flex' : 'flex',
+              )}
+            >
+              <ListHeader
                 folder={folder}
                 unread={unread}
-                address={address}
-                mailboxes={summary.mailboxes}
-                selectedMailbox={mailbox}
-                primaryAddress={summary.address || ''}
-                onMailboxChange={(next) => {
-                  setSelectedMailbox(next);
-                  setSelectedId(null);
-                  setQuery('');
-                }}
+                query={query}
+                refreshing={list.loading}
                 onFolderChange={changeFolder}
+                onQueryChange={setQuery}
+                onRefresh={list.reload}
                 onCompose={() => setDraft(EMPTY_DRAFT)}
               />
-
-              <section
-                className={clsx(
-                  'flex min-h-0 w-full flex-col border-r border-zinc-200 bg-white lg:w-[25rem] lg:shrink-0 dark:border-white/10 dark:bg-zinc-950',
-                  selectedId ? 'hidden lg:flex' : 'flex',
-                )}
-              >
-                <ListHeader
-                  folder={folder}
-                  unread={unread}
-                  query={query}
-                  refreshing={list.loading}
-                  onFolderChange={changeFolder}
-                  onQueryChange={setQuery}
-                  onRefresh={list.reload}
-                  onCompose={() => setDraft(EMPTY_DRAFT)}
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
+                <MessageList
+                  messages={visibleMessages}
+                  selectedId={selectedId}
+                  loading={listLoading}
+                  loadingMore={list.loadingMore}
+                  hasMore={list.hasMore && query.trim() === ''}
+                  sent={folder === 'sent'}
+                  searching={query.trim() !== ''}
+                  onSelect={openMessage}
+                  onToggleRead={toggleRead}
+                  onDelete={deleteMessage}
+                  onLoadMore={() => void list.loadMore()}
                 />
-                <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
-                  <MessageList
-                    messages={visibleMessages}
-                    selectedId={selectedId}
-                    loading={listLoading}
-                    loadingMore={list.loadingMore}
-                    hasMore={list.hasMore && query.trim() === ''}
-                    sent={folder === 'sent'}
-                    searching={query.trim() !== ''}
-                    onSelect={openMessage}
-                    onToggleRead={toggleRead}
-                    onDelete={deleteMessage}
-                    onLoadMore={() => void list.loadMore()}
-                  />
-                </div>
-              </section>
+              </div>
+            </section>
 
-              <section
-                className={clsx(
-                  'min-w-0 flex-1 bg-white dark:bg-zinc-950',
-                  selectedId ? 'flex' : 'hidden lg:flex',
-                )}
-              >
-                <MessageView
-                  message={message}
-                  loading={messageLoading}
-                  hasSelection={selectedId !== null}
-                  ownAddress={address}
-                  replyFocusToken={replyFocusToken}
-                  onBack={() => setSelectedId(null)}
-                  onReply={() => setReplyFocusToken((token) => token + 1)}
-                  onToggleRead={markSelectedUnread}
-                  onDelete={() => selectedItem && deleteMessage(selectedItem)}
-                  onExpandReply={setDraft}
-                  onReplySent={() => folder === 'sent' && list.reload()}
-                />
-              </section>
+            <section
+              className={clsx(
+                'min-w-0 flex-1 bg-white dark:bg-zinc-950',
+                selectedId ? 'flex' : 'hidden lg:flex',
+              )}
+            >
+              <MessageView
+                message={message}
+                loading={messageLoading}
+                hasSelection={selectedId !== null}
+                ownAddress={address}
+                replyFocusToken={replyFocusToken}
+                onBack={() => setSelectedId(null)}
+                onReply={() => setReplyFocusToken((token) => token + 1)}
+                onToggleRead={markSelectedUnread}
+                onDelete={() => selectedItem && deleteMessage(selectedItem)}
+                onExpandReply={setDraft}
+                onReplySent={() => folder === 'sent' && list.reload()}
+              />
+            </section>
           </main>
         ) : (
           <div className='relative px-4 py-16'>

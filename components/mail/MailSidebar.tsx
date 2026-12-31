@@ -91,13 +91,16 @@ export default function MailSidebar({
           </p>
           <span className='text-[11px] text-zinc-400'>{mailboxes.length}</span>
         </div>
-        <nav aria-label='Mailboxes' className='max-h-[min(42vh,26rem)] space-y-1 overflow-y-auto'>
+        <nav
+          aria-label='Mailboxes'
+          className='max-h-[min(42vh,26rem)] space-y-1 overflow-y-auto'
+        >
           {mailboxes.map((item) => {
             const primary = item === primaryAddress;
             const active = item === selectedMailbox;
             const local = item.split('@')[0] || item;
             const label = primary
-              ? (displayname || username || local)
+              ? displayname || username || local
               : local.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
             return (
@@ -127,7 +130,9 @@ export default function MailSidebar({
                 )}
                 <span className='min-w-0 flex-1'>
                   <span className='block truncate text-[13px] font-semibold'>{label}</span>
-                  <span className='block truncate text-[11px] text-zinc-400 dark:text-zinc-500'>{item}</span>
+                  <span className='block truncate text-[11px] text-zinc-400 dark:text-zinc-500'>
+                    {item}
+                  </span>
                 </span>
                 {active && <span className='h-2 w-2 shrink-0 rounded-full bg-primary' />}
               </button>
