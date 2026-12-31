@@ -7,8 +7,9 @@ import {
 } from '@/utils/mailbox/cache';
 import { mailApi } from '@/utils/mailbox/client';
 import type { MailFolder, MailSummary } from '@/utils/mailbox/types';
-import { useSession } from 'next-auth/react';
 import { useCallback, useEffect, useState } from 'react';
+import { useRecoilValue } from 'recoil';
+import { loginState } from '@/state';
 import { toast } from 'react-hot-toast';
 
 export function useMailFolder(folder: MailFolder, enabled: boolean, email?: string) {
@@ -17,8 +18,8 @@ export function useMailFolder(folder: MailFolder, enabled: boolean, email?: stri
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const { data: session } = useSession();
-  const userId = (session?.user as { id?: string } | undefined)?.id || session?.user?.email || '';
+  const login = useRecoilValue(loginState);
+  const userId = login.userId ? String(login.userId) : '';
   const cacheKey = email && userId ? mailCacheKeys.folder(userId, email, folder) : '';
 
   useEffect(() => {
