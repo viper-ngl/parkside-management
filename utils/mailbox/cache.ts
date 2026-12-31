@@ -64,8 +64,8 @@ export async function mailCacheSet<T>(key: string, value: T): Promise<void> {
 
 export const mailCacheKeys = {
   summary: (userId: string) => `summary:${userId}`,
-  folder: (email: string, folder: MailFolder) => `folder:${email.toLowerCase()}:${folder}`,
-  message: (email: string, id: string) => `message:${email.toLowerCase()}:${id}`,
+  folder: (userId: string, email: string, folder: MailFolder) => `folder:${userId}:${email.toLowerCase()}:${folder}`,
+  message: (userId: string, email: string, id: string) => `message:${userId}:${email.toLowerCase()}:${id}`,
 };
 
 export type CachedMailFolder = { messages: MailSummary[]; nextCursor: string | null };
