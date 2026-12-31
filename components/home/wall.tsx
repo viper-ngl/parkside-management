@@ -38,6 +38,8 @@ const Wall: React.FC = () => {
         <HomeListItem key={post.id}>
           <div className='flex items-start gap-3'>
             <img
+              loading='lazy'
+              decoding='async'
               alt=''
               src={String(post.author.picture)}
               className='h-9 w-9 shrink-0 rounded-md object-cover bg-zinc-100 dark:bg-zinc-700'
