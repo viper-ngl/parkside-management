@@ -94,7 +94,7 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
             group_role?: string | null;
           }>;
         }>;
-      }>(req, '/admin/access', 'GET');
+      }>(req, '/admin/shared', 'GET');
       const shared = result.shared ?? [];
       const ids: string[] = [
         ...new Set(
@@ -167,14 +167,13 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
           error: 'Select an existing mailbox and at least one valid Discord account.',
         });
       }
-      // The active backend exposes one grant per request at /admin/access.
-      // Keep the portal's multi-select UX while using that supported contract.
-      const results = await Promise.all(
-        discordIds.map((discordId) =>
-          mailboxBackendRequest(req, '/admin/access', 'POST', { email, discordId }),
-        ),
+      const result = await mailboxBackendRequest<{ success?: boolean; assigned?: number }>(
+        req,
+        '/admin/shared',
+        'POST',
+        { email, department, discordIds },
       );
-      return res.json({ success: true, access: results, granted: results.length });
+      return res.json({ success: true, granted: result.assigned ?? discordIds.length });
     }
 
     if (req.method === 'DELETE') {
@@ -187,10 +186,11 @@ export default withAuth(async (req: AuthenticatedRequest, res: NextApiResponse) 
       if (!/^\d{17,20}$/.test(discordId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ success: false, error: 'Invalid mailbox access record.' });
       }
-      await mailboxBackendRequest(req, '/admin/access', 'DELETE', {
-        email,
-        discordId,
-      });
+      await mailboxBackendRequest(
+        req,
+        `/admin/shared/${encodeURIComponent(email)}/${encodeURIComponent(discordId)}`,
+        'DELETE',
+      );
       return res.json({ success: true });
     }
 
