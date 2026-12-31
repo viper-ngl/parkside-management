@@ -122,13 +122,27 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
 
           roles: {
             select: {
-              workspaceGroupId: true,
+              workspace: {
+                select: {
+                  groupId: true,
+                  groupName: true,
+                  groupLogo: true,
+                  customName: true,
+                },
+              },
             },
           },
 
           workspaceMemberships: {
             select: {
-              workspaceGroupId: true,
+              workspace: {
+                select: {
+                  groupId: true,
+                  groupName: true,
+                  groupLogo: true,
+                  customName: true,
+                },
+              },
             },
           },
 
@@ -161,29 +175,16 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         dbuser?.workspaceBans.map((ban) => ban.workspaceGroupId) ?? [],
       );
 
-      const ids = [
-        ...new Set([
-          ...(dbuser?.roles.map((role) => role.workspaceGroupId) ?? []),
-          ...(dbuser?.workspaceMemberships.map((membership) => membership.workspaceGroupId) ?? []),
-        ]),
-      ].filter((id) => !bannedWorkspaceIds.has(id));
-
-      const workspaceRows = ids.length
-        ? await prisma.workspace.findMany({
-            where: {
-              groupId: {
-                in: ids,
-              },
-            },
-
-            select: {
-              groupId: true,
-              groupName: true,
-              groupLogo: true,
-              customName: true,
-            },
-          })
-        : [];
+      // Fetch workspace details through the already-loaded role and membership
+      // relations. This avoids a second Prisma client and a separate database
+      // round trip for every profile refresh.
+      const workspaceRows = [
+        ...(dbuser?.roles.map((role) => role.workspace) ?? []),
+        ...(dbuser?.workspaceMemberships.map((membership) => membership.workspace) ?? []),
+      ].filter((workspace, index, rows) => {
+        if (bannedWorkspaceIds.has(workspace.groupId)) return false;
+        return rows.findIndex((item) => item.groupId === workspace.groupId) === index;
+      });
 
       const workspaces = workspaceRows.map((workspace) => ({
         groupId: workspace.groupId,
