@@ -9,28 +9,31 @@ export async function mailboxBackendRequest<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   body?: unknown,
 ): Promise<T> {
-  const configuredGroupId = Number.parseInt(process.env.PARKSIDE_GROUP_ID || '993201720', 10);
-  const [identity, groupMembership] = await Promise.all([
-    prisma.user.findUnique({
-      where: { userid: req.auth.userId },
-      select: { userid: true, isOwner: true, discordUser: { select: { discordUserId: true } } },
-    }),
-    Number.isSafeInteger(configuredGroupId) && configuredGroupId > 0
-      ? prisma.rank.findUnique({
-          where: {
-            userId_workspaceGroupId: {
-              userId: req.auth.userId,
-              workspaceGroupId: configuredGroupId,
-            },
-          },
-          select: { rankId: true },
-        })
-      : Promise.resolve(null),
-  ]);
-  const groupRank = Number(groupMembership?.rankId ?? 0);
+  const identity = await prisma.user.findUnique({
+    where: { userid: req.auth.userId },
+    select: { userid: true, isOwner: true, discordUser: { select: { discordUserId: true } } },
+  });
   const discordId = identity?.discordUser?.discordUserId?.toString();
   const robloxId = identity?.userid?.toString();
   const ownerAdminRequest = identity?.isOwner === true && path.startsWith('/admin/');
+  // Owner administration does not require a workspace-rank lookup. Avoid an
+  // unnecessary Neon query on every mailbox admin action, especially PATCH. 
+  let groupRank = 0;
+  if (!ownerAdminRequest) {
+    const configuredGroupId = Number.parseInt(process.env.PARKSIDE_GROUP_ID || '993201720', 10);
+    if (Number.isSafeInteger(configuredGroupId) && configuredGroupId > 0) {
+      const groupMembership = await prisma.rank.findUnique({
+        where: {
+          userId_workspaceGroupId: {
+            userId: req.auth.userId,
+            workspaceGroupId: configuredGroupId,
+          },
+        },
+        select: { rankId: true },
+      });
+      groupRank = Number(groupMembership?.rankId ?? 0);
+    }
+  }
 
   // Owner-only administration endpoints are authorized by the backend's
   // owner flag and bot-secret channel, so an unlinked owner can still manage
