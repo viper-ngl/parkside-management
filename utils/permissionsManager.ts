@@ -27,6 +27,21 @@ const STAFF_MIN_RANK = Math.max(1, Number(process.env.STAFF_MIN_RANK || 170));
 const permissionsCache = new Map<string, { data: any; timestamp: number; generation: number }>();
 const permissionGenerations = new Map<number, number>();
 const PERMISSIONS_CACHE_DURATION = 120000;
+const MAX_PERMISSION_CACHE_ENTRIES = 5000;
+
+function prunePermissionsCache(now: number): void {
+  for (const [key, entry] of permissionsCache) {
+    if (now - entry.timestamp >= PERMISSIONS_CACHE_DURATION) {
+      permissionsCache.delete(key);
+    }
+  }
+
+  while (permissionsCache.size > MAX_PERMISSION_CACHE_ENTRIES) {
+    const oldestKey = permissionsCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    permissionsCache.delete(oldestKey);
+  }
+}
 
 function bumpWorkspaceGeneration(workspaceId: number): number {
   const generation = (permissionGenerations.get(workspaceId) ?? 0) + 1;
@@ -46,13 +61,6 @@ export function invalidateWorkspacePermissions(workspaceId: number): void {
     if (key.endsWith(suffix)) permissionsCache.delete(key);
   }
 }
-
-interface GroupCache {
-  userRoleMap: Map<number, { robloxRoleId: number; username: string }>;
-  builtAt: Date;
-}
-
-const groupCacheStore = new Map<number, GroupCache>();
 
 type MiddlewareData = {
   handler: NextApiHandler;
@@ -281,7 +289,6 @@ async function buildGroupCache(
     userRoleMap.set(userId, { robloxRoleId, username, picture });
   }
 
-  groupCacheStore.set(groupID, { userRoleMap, builtAt: new Date() });
   return userRoleMap;
 }
 
@@ -319,6 +326,7 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
     }
     const cacheKey = `permissions_${uid}_${workspaceId}`;
     const now = Date.now();
+    prunePermissionsCache(now);
     const generation = permissionGenerations.get(workspaceId) ?? 0;
     const cached = permissionsCache.get(cacheKey);
 
@@ -376,6 +384,7 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
         timestamp: now,
         generation,
       });
+      prunePermissionsCache(now);
     }
 
     if (isAdmin) return handler(req, res);
@@ -485,6 +494,7 @@ export function withPermissionCheckSsr(
         timestamp: now,
         generation,
       });
+      prunePermissionsCache(now);
     }
 
     if (isAdmin) return handler(context);
@@ -797,7 +807,6 @@ export async function checkGroupRoles(groupID: number) {
       `[update-group] Processing ${trackedRanks.length} tracked ranks for group ${groupID}`,
     );
 
-    groupCacheStore.delete(groupID);
     const userRoleMap = await buildGroupCache(groupID, trackedRanks).catch(() => {
       successful = false;
       return new Map<number, { robloxRoleId: number; username: string }>();
