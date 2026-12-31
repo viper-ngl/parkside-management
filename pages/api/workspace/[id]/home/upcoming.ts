@@ -16,11 +16,11 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   const raw = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
-  const workspaceGroupId = typeof raw === 'string' && /^\\d+$/.test(raw) ? Number(raw) : NaN;
+  const workspaceGroupId = typeof raw === 'string' && raw.length > 0 && Number.isSafeInteger(Number(raw)) ? Number(raw) : NaN;
   if (!Number.isSafeInteger(workspaceGroupId) || workspaceGroupId <= 0)
     return res.status(400).json({ success: false, error: 'Invalid workspace id' });
   const daysRaw = Array.isArray(req.query.days) ? req.query.days[0] : req.query.days;
-  const days = typeof daysRaw === 'string' && /^\\d+$/.test(daysRaw)
+  const days = typeof daysRaw === 'string' && daysRaw.length > 0 && Number.isInteger(Number(daysRaw))
     ? Math.min(90, Math.max(1, Number(daysRaw)))
     : 7;
 
