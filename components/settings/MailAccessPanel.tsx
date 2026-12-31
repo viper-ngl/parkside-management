@@ -52,7 +52,9 @@ export default function MailAccessPanel() {
     // discarding both when one backend endpoint is temporarily unavailable.
     const failures: string[] = [];
     if (accessResult.status === 'fulfilled') {
-      setGrants(Array.isArray(accessResult.value.data.grants) ? accessResult.value.data.grants : []);
+      setGrants(
+        Array.isArray(accessResult.value.data.grants) ? accessResult.value.data.grants : [],
+      );
     } else {
       console.error('Failed to load shared mailbox access:', accessResult.reason);
       failures.push('shared mailbox access');
