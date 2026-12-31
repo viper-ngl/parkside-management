@@ -65,6 +65,61 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   }
 
   try {
+    const summaryMode = Array.isArray(req.query.summary)
+      ? req.query.summary[0]
+      : req.query.summary;
+
+    if (summaryMode === 'notices') {
+      const inactiveUsers = await cache.swr<InactiveUser[]>(
+        'workspace:' + workspaceId + ':activity:notices:v1',
+        async () => {
+          const now = new Date();
+          const notices = await prisma.inactivityNotice.findMany({
+            where: {
+              endTime: { gt: now },
+              startTime: { lt: now },
+              workspaceGroupId: workspaceId,
+              approved: true,
+              reviewed: true,
+            },
+            select: {
+              userId: true,
+              reason: true,
+              startTime: true,
+              endTime: true,
+            },
+          });
+
+          if (notices.length === 0) return [];
+
+          const userIds = [...new Set(notices.map((notice) => notice.userId))];
+          const users = await prisma.user.findMany({
+            where: { userid: { in: userIds } },
+            select: { userid: true, username: true },
+          });
+          const usersById = new Map(users.map((user) => [user.userid, user]));
+
+          return notices.map((notice) => {
+            const userId = Number(notice.userId);
+            return {
+              userId,
+              username: usersById.get(notice.userId)?.username || 'Unknown',
+              reason: notice.reason,
+              from: notice.startTime,
+              to: notice.endTime!,
+              picture: '/api/user/' + userId + '/avatar',
+            };
+          });
+        },
+        { freshFor: 30, staleFor: 30 },
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: { activeUsers: [], inactiveUsers, topStaff: [] },
+      });
+    }
+
     const responseData = await cache.swr<ActivityUsers>(
       'workspace:' + workspaceId + ':activity:users:v2',
       async () => {
