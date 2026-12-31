@@ -440,6 +440,7 @@ export function withPermissionCheckSsr(
     }
     const cacheKey = `permissions_${uid}_${workspaceId}`;
     const now = Date.now();
+    prunePermissionsCache(now);
     const generation = permissionGenerations.get(workspaceId) ?? 0;
     const cached = permissionsCache.get(cacheKey);
 
