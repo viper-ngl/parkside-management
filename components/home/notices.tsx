@@ -20,7 +20,7 @@ const NoticesWidget: React.FC = () => {
   React.useEffect(() => {
     if (!workspaceId) return;
     axios
-      .get(`/api/workspace/${workspaceId}/activity/users`)
+      .get(`/api/workspace/${workspaceId}/activity/users?summary=notices`)
       .then((res) => {
         const data = res.data?.message || {};
         setInactiveUsers(
