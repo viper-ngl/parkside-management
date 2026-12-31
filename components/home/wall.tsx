@@ -58,6 +58,8 @@ const Wall: React.FC = () => {
               </div>
               {(post as any).media?.id && (
                 <img
+                  loading='lazy'
+                  decoding='async'
                   src={`/api/media/${(post as any).media.id}`}
                   alt=''
                   className='mt-2 max-h-36 w-full rounded-md object-cover'
