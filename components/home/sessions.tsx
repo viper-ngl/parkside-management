@@ -92,6 +92,8 @@ const Sessions: React.FC = () => {
           <HomeListItem key={session.id}>
             <div className='flex items-start gap-3'>
               <img
+                loading='lazy'
+                decoding='async'
                 src={session.owner?.picture ?? '/default-avatar.jpg'}
                 alt=''
                 className='h-9 w-9 shrink-0 rounded-md object-cover bg-zinc-100 dark:bg-zinc-700'
