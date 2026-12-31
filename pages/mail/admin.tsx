@@ -25,7 +25,10 @@ const MailAdministration: NextPage = () => (
           href='/mail'
           className='mb-6 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:hover:text-white'
         >
-          <IconArrowLeft size={16} stroke={1.8} />
+          <IconArrowLeft
+            size={16}
+            stroke={1.8}
+          />
           Back to inbox
         </Link>
 
