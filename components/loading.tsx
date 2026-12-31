@@ -14,7 +14,9 @@ export default function LoadingScreen({ done }: { done: boolean }) {
         />
       </div>
       <div className='space-y-1'>
-        <p className='text-sm font-semibold tracking-tight text-zinc-900 dark:text-white'>Parkside Management</p>
+        <p className='text-sm font-semibold tracking-tight text-zinc-900 dark:text-white'>
+          Parkside Management
+        </p>
         <p className='text-xs text-zinc-500 dark:text-zinc-400'>Preparing your workspace…</p>
       </div>
     </div>

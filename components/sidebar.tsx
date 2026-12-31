@@ -708,40 +708,45 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                 return (
                   <div key={page.name}>
                     {!isCollapsed && group !== previousGroup && (
-                      <p className={clsx('px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-600', index > 0 && 'pt-4')}>
+                      <p
+                        className={clsx(
+                          'px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-600',
+                          index > 0 && 'pt-4',
+                        )}
+                      >
                         {group}
                       </p>
                     )}
-                  <button
-                    type='button'
-                    onClick={() => gotopage(page.href)}
-                    className={clsx(
-                      'w-full flex items-center gap-2.5 rounded-xl py-2 px-2.5 text-left outline-none select-none transition-all duration-150',
-                      isActive
-                        ? 'bg-[color:rgb(var(--group-theme)/0.08)] text-[color:rgb(var(--group-theme))] font-semibold'
-                        : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/50',
-                      isCollapsed && 'justify-center px-2 relative',
-                    )}
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                  >
-                    <IconComponent
-                      className={clsx('w-[18px] h-[18px] shrink-0', isActive && 'drop-shadow-sm')}
-                      stroke={isActive ? 2 : 1.75}
-                    />
-                    {!isCollapsed && (
-                      <span className='flex-1 truncate text-[13px]'>{page.name}</span>
-                    )}
-                    {!isCollapsed && badge > 0 && (
-                      <span className='min-w-[1.25rem] h-4.5 px-1.5 py-0.5 rounded-full bg-[color:rgb(var(--group-theme))] text-white text-[10px] font-semibold flex items-center justify-center leading-none'>
-                        {badge}
-                      </span>
-                    )}
-                    {isCollapsed && badge > 0 && (
-                      <span className='absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[color:rgb(var(--group-theme))] text-white text-[8px] font-bold flex items-center justify-center'>
-                        {badge}
-                      </span>
-                    )}
-                  </button>
+                    <button
+                      type='button'
+                      onClick={() => gotopage(page.href)}
+                      className={clsx(
+                        'w-full flex items-center gap-2.5 rounded-xl py-2 px-2.5 text-left outline-none select-none transition-all duration-150',
+                        isActive
+                          ? 'bg-[color:rgb(var(--group-theme)/0.08)] text-[color:rgb(var(--group-theme))] font-semibold'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/50',
+                        isCollapsed && 'justify-center px-2 relative',
+                      )}
+                      style={{ WebkitTapHighlightColor: 'transparent' }}
+                    >
+                      <IconComponent
+                        className={clsx('w-[18px] h-[18px] shrink-0', isActive && 'drop-shadow-sm')}
+                        stroke={isActive ? 2 : 1.75}
+                      />
+                      {!isCollapsed && (
+                        <span className='flex-1 truncate text-[13px]'>{page.name}</span>
+                      )}
+                      {!isCollapsed && badge > 0 && (
+                        <span className='min-w-[1.25rem] h-4.5 px-1.5 py-0.5 rounded-full bg-[color:rgb(var(--group-theme))] text-white text-[10px] font-semibold flex items-center justify-center leading-none'>
+                          {badge}
+                        </span>
+                      )}
+                      {isCollapsed && badge > 0 && (
+                        <span className='absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[color:rgb(var(--group-theme))] text-white text-[8px] font-bold flex items-center justify-center'>
+                          {badge}
+                        </span>
+                      )}
+                    </button>
                   </div>
                 );
               })}
