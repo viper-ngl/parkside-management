@@ -1,7 +1,7 @@
 import prisma from '@/utils/database';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const WORKSPACE_ID_PATTERN = /^\\d+$/;
+const WORKSPACE_ID_PATTERN = /^\d+$/;
 const MAX_INT32 = 2_147_483_647;
 
 /**
