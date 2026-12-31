@@ -61,6 +61,8 @@ const NoticesWidget: React.FC = () => {
           <HomeListItem key={`${u.userId}-${u.from}`}>
             <div className='flex items-start gap-3'>
               <img
+                loading='lazy'
+                decoding='async'
                 src={u.picture || '/default-avatar.jpg'}
                 alt=''
                 className='h-9 w-9 shrink-0 rounded-md object-cover bg-zinc-100 dark:bg-zinc-700'
