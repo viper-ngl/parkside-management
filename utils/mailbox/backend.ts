@@ -48,16 +48,22 @@ export async function mailboxBackendRequest<T>(
 
   const [pathname, rawQuery = ''] = path.split('?');
   const query = new URLSearchParams(rawQuery);
-  if (query.has('email') && !query.has('mailbox')) {
-    query.set('mailbox', query.get('email') || '');
+  // Admin endpoints use the backend's explicit email contract. Personal
+  // mailbox endpoints use mailbox; translating admin payloads here silently
+  // strips the address required by grant/assignment handlers.
+  const isAdminEndpoint = pathname.startsWith('/admin/');
+  if (!isAdminEndpoint) {
+    if (query.has('email') && !query.has('mailbox')) {
+      query.set('mailbox', query.get('email') || '');
+    }
+    query.delete('email');
   }
-  query.delete('email');
 
   const forwardedBody =
     body && typeof body === 'object' && !Array.isArray(body)
       ? { ...(body as Record<string, unknown>) }
       : body;
-  if (forwardedBody && typeof forwardedBody === 'object') {
+  if (!isAdminEndpoint && forwardedBody && typeof forwardedBody === 'object') {
     const payload = forwardedBody as Record<string, unknown>;
     if (typeof payload.email === 'string' && !payload.mailbox) {
       payload.mailbox = payload.email;
