@@ -1,5 +1,5 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
-import { getConfig } from '@/utils/configEngine';
+import { getConfigs } from '@/utils/configEngine';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {
@@ -22,18 +22,6 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!req.auth.userId) return res.status(401).json({ success: false, error: 'Not logged in' });
 
-  const configuration = await Promise.all([
-    getConfig('guides', parseInt(req.query.id as string)),
-    getConfig('allies', parseInt(req.query.id as string)),
-    getConfig('sessions', parseInt(req.query.id as string)),
-    getConfig('notices', parseInt(req.query.id as string)),
-    getConfig('resignations', parseInt(req.query.id as string)),
-    getConfig('leaderboard', parseInt(req.query.id as string)),
-    getConfig('policies', parseInt(req.query.id as string)),
-    getConfig('recommendations', parseInt(req.query.id as string)),
-    getConfig('applications', parseInt(req.query.id as string)),
-  ]);
-
   const keys = [
     'guides',
     'allies',
@@ -45,15 +33,10 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
     'recommendations',
     'applications',
   ];
+  const configuration = await getConfigs(keys, parseInt(req.query.id as string));
   return res.status(200).json({
     success: true,
-    value: configuration.reduce(
-      (acc, curr, index) => {
-        acc[keys[index]] = curr;
-        return acc;
-      },
-      {} as Record<string, any>,
-    ),
+    value: configuration,
   });
 }
 
