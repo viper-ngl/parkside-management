@@ -6,8 +6,9 @@ import {
 } from '@/utils/mailbox/cache';
 import { mailApi } from '@/utils/mailbox/client';
 import type { MailSummaryState } from '@/utils/mailbox/types';
-import { useSession } from 'next-auth/react';
 import { useCallback, useEffect, useState } from 'react';
+import { useRecoilValue } from 'recoil';
+import { loginState } from '@/state';
 
 const INITIAL_STATE: MailSummaryState = {
   enabled: false,
@@ -18,8 +19,8 @@ const INITIAL_STATE: MailSummaryState = {
 };
 
 export function useMailSummary() {
-  const { data: session } = useSession();
-  const userId = (session?.user as { id?: string } | undefined)?.id || session?.user?.email || '';
+  const login = useRecoilValue(loginState);
+  const userId = login.userId ? String(login.userId) : '';
   const cacheKey = userId ? mailCacheKeys.summary(userId) : '';
   const [summary, setSummary] = useState(INITIAL_STATE);
   const [loaded, setLoaded] = useState(false);
