@@ -75,3 +75,17 @@ export async function setConfig(key: string, value: any, groupid: number) {
 export async function refresh(key: string, groupid: number) {
   await cache.del(cacheKey(groupid, key));
 }
+
+export async function getConfigs(keys: string[], groupid: number): Promise<Record<string, any>> {
+  if (keys.length === 0) return {};
+
+  const rows = await prisma.config.findMany({
+    where: { workspaceGroupId: groupid, key: { in: keys } },
+    select: { key: true, value: true },
+  });
+
+  const values: Record<string, any> = {};
+  for (const key of keys) values[key] = null;
+  for (const row of rows) values[row.key] = row.value;
+  return values;
+}
