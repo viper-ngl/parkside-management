@@ -126,6 +126,8 @@ export default function Birthdays({ layout = 'section' }: BirthdaysProps) {
               >
                 <div className='flex items-center justify-between'>
                   <img
+                    loading='lazy'
+                    decoding='async'
                     src={user.picture}
                     alt=''
                     className='h-10 w-10 rounded-full object-cover'
