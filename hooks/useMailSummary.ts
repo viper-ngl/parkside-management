@@ -14,7 +14,7 @@ const INITIAL_STATE: MailSummaryState = {
 
 export function useMailSummary() {
   const { data: session } = useSession();
-  const userId = session?.user?.id || session?.user?.email || '';
+  const userId = (session?.user as { id?: string } | undefined)?.id || session?.user?.email || '';
   const cacheKey = userId ? mailCacheKeys.summary(userId) : '';
   const [summary, setSummary] = useState(INITIAL_STATE);
   const [loaded, setLoaded] = useState(false);
@@ -33,22 +33,32 @@ export function useMailSummary() {
 
   useEffect(() => {
     let active = true;
-    if (!cacheKey) {
-      void refresh();
-      return () => { active = false; };
+    let receivedFresh = false;
+
+    if (cacheKey) {
+      void mailCacheGet<CachedMailSummary>(cacheKey).then((cached) => {
+        if (active && !receivedFresh && cached) {
+          setSummary(cached);
+          setLoaded(true);
+        }
+      });
     }
 
-    void mailCacheGet<CachedMailSummary>(cacheKey).then((cached) => {
+    // Start the network request immediately; IndexedDB hydration must never
+    // delay the refresh that keeps the mailbox current.
+    void mailApi.summary().then((fresh) => {
       if (!active) return;
-      if (cached) {
-        setSummary(cached);
-        setLoaded(true);
-      }
-      void refresh();
+      receivedFresh = true;
+      setSummary(fresh);
+      if (cacheKey) void mailCacheSet(cacheKey, fresh);
+    }).catch((error) => {
+      console.error('[MAIL] Failed to load mailbox summary:', error);
+    }).finally(() => {
+      if (active) setLoaded(true);
     });
 
     return () => { active = false; };
-  }, [cacheKey, refresh]);
+  }, [cacheKey]);
 
   return { ...summary, loaded, refresh };
 }
