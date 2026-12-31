@@ -201,6 +201,8 @@ export default function Birthdays({ layout = 'section' }: BirthdaysProps) {
               }}
             >
               <img
+                loading='lazy'
+                decoding='async'
                 src={user.picture}
                 alt=''
                 className='h-9 w-9 rounded-md object-cover bg-zinc-100 dark:bg-zinc-800'
