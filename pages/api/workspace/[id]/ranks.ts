@@ -1,5 +1,6 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { fetchworkspace } from '@/utils/configEngine';
+import prisma from '@/utils/database';
 import type { NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -20,6 +21,21 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
   const { id } = req.query;
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      workspaceGroupId_userId: {
+        workspaceGroupId: Number(id),
+        userId: req.auth.userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    return res.status(403).json({
+      success: false,
+      error: 'Not a member of this workspace',
+    });
+  }
   try {
     const workspace = await fetchworkspace(Number(id));
     if (!workspace) {

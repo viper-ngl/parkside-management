@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 import { setSessionCookie } from '@/utils/authCookies';
 import fetchAvatar from '@/utils/avatar';
 import { getClientIp } from '@/utils/clientIp';
@@ -5,7 +7,9 @@ import prisma from '@/utils/database';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { createSession } from '@/utils/session';
+import { isVerificationExpired } from '@/utils/verification';
 import bcryptjs from 'bcryptjs';
+import cookie from 'cookie';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -45,11 +49,40 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     where: { userId: userid, code },
   });
 
-  if (!validationState) {
+  if (!validationState || isVerificationExpired(validationState.createdAt)) {
     return res.status(400).json({
       success: false,
       error: 'Verification session not found or expired. Please start again.',
     });
+  }
+
+  const cookies = cookie.parse(req.headers.cookie || '');
+  const proof = cookies.orbit_signup_proof;
+
+  if (!proof) {
+    return res.status(403).json({
+      success: false,
+      error: 'Signup verification must be completed in the original browser.',
+    });
+  }
+
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret) {
+    return res.status(500).json({ success: false, error: 'Server is not configured correctly' });
+  }
+
+  const expectedProof = crypto
+    .createHmac('sha256', sessionSecret)
+    .update(`${userid}:${code}`)
+    .digest('hex');
+  const suppliedBuffer = Buffer.from(proof, 'hex');
+  const expectedBuffer = Buffer.from(expectedProof, 'hex');
+
+  if (
+    suppliedBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)
+  ) {
+    return res.status(403).json({ success: false, error: 'Invalid signup verification proof.' });
   }
 
   let blurb: string;
@@ -106,6 +139,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const session = await createSession(BigInt(userid), ipAddress, req.headers['user-agent']);
 
     setSessionCookie(res, session.token);
+    res.setHeader('Set-Cookie', [
+      res.getHeader('Set-Cookie') as string,
+      cookie.serialize('orbit_signup_proof', '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 0,
+      }),
+    ]);
 
     return res.status(200).json({ success: true });
   } catch (error) {

@@ -1,5 +1,6 @@
 import * as crypto from 'crypto';
 
+import cache from '@/utils/cache';
 import prisma from '@/utils/database';
 
 export const VERIFICATION_TTL_MS = 15 * 60 * 1000;
@@ -88,4 +89,11 @@ export async function findLatestResetState(userId: bigint) {
   if (!record || isVerificationExpired(record.createdAt)) return null;
 
   return record;
+}
+
+export async function checkResetCodeAttemptLimit(userId: bigint): Promise<boolean> {
+  const key = `ratelimit:reset-code:${userId}`;
+  const count = await cache.increment(key, 15 * 60);
+
+  return count > 0 && count <= 5;
 }

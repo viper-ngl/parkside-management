@@ -1,8 +1,11 @@
+import crypto from 'crypto';
+
 import prisma from '@/utils/database';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { getUsername, getDisplayName } from '@/utils/userinfoEngine';
 import { generateVerificationCode } from '@/utils/verification';
+import cookie from 'cookie';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -50,6 +53,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   await prisma.validationState.create({
     data: { userId: userid, code },
   });
+
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret) {
+    return res.status(500).json({ success: false, error: 'Server is not configured correctly' });
+  }
+
+  const proof = crypto
+    .createHmac('sha256', sessionSecret)
+    .update(`${userid}:${code}`)
+    .digest('hex');
+
+  res.setHeader(
+    'Set-Cookie',
+    cookie.serialize('orbit_signup_proof', proof, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 15 * 60,
+    }),
+  );
 
   const [thumbnail, displayName] = await Promise.all([
     getRobloxThumbnail(userid).catch(() => ''),
